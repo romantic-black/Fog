@@ -1,0 +1,10 @@
+/dist/
+/tmp/
+.godot/
+*.tmp
+*.log
+*.pck
+*.exe
+*.zip
+*.translation
+.DS_Store

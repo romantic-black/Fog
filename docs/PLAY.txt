@@ -1,0 +1,60 @@
+雾港夜班   FOGWATCH    /    回潮渡口 07
+Windows x64 · 试玩版 0.1.0
+
+先完整解压，再双击 Fogwatch.exe。请把同名 .pck 文件留在旁边。
+建议戴耳机。第一次可以选「单人试玩 → 安心探路」，没有鬼，也不限时。
+
+第一趟怎么跑
+
+1. 出生在南闸，面向钟楼。按 E 拿脚边的绿瓶。左前是鱼市场，右前是候船厅。
+2. 走近卷门，按 E 开门。绕过货架，找到黄色保险丝。按 E 拾取。
+3. 回到钟楼朝南的一面，对着三格红灯按 E。三枚保险丝就能通电，四栋楼任选三栋。
+4. 任一巡夜人回到出生点的南闸，按 E 撤离，全队获胜。
+5. 按住 Tab 看图，白箭头是你，橙色方块是保险丝的初始位置。外圈的侧门一直敞开。
+
+和朋友联机
+
+两边使用同一版本，连入同一个局域网。用受信任的网络试玩。
+房主选「局域网联机 → 创建房间」，把候船室中和朋友处于同一网段的本机 IP 告诉对方。
+其他人输入房主的 IP，点「加入房间」。若在同一台电脑开两个窗口，输入 127.0.0.1。
+若系统询问网络访问权限，只选你信任的专用网络。游戏端口为 UDP 24717。
+开局前可以申请当听潮客。房主设置巡夜人总数，空位由 AI 补齐。最多 1 鬼和 4 人。
+请等朋友都进房后再点开始。中途不能加入。客机离线后 AI 接管。房主退出会结束房间。
+一局结束后房主可带大家回候船室换身份。联机时按 Esc 不暂停对局。
+
+双方通用
+
+WASD 移动，鼠标转向，按 E 开关卷门，空格敲响引人注意。
+联机时按住 V 说话，松开停止。用系统默认麦克风。隔墙声音会变弱。
+巡夜人在约 10 米内能听见，听潮客约 15 米。倒地后也可以呼救，小心鬼就在身边。
+M 静音只影响你听到的声音。Esc 菜单调灵敏度或离开。F11 全屏。
+
+巡夜人
+
+Shift 最多连续跑 5 秒，Ctrl 轻步。F 或右键开关手电，瞄准 9 米内的鬼持续灼伤它。
+蓝色电池可补充 65 格电。按 G 先放下保险丝，没有保险丝时放下手电。
+南闸两侧的外巷有备用手电。绿瓶最多带三个，Q 或左键向准星方向投掷，抬头能扔得更远。
+靠近带青色开关的灯杆按 E，路灯可亮 14 秒。熄灭后冷却 17 秒，砸坏后 32 秒恢复。
+装饰灯不提供保护。被抓两次会倒地并掉落保险丝。队友靠近按 E 扶起，短时间内免伤。
+
+听潮客
+
+在 5 分钟内击倒全部巡夜人，或一直守住南闸。远处只能看见建筑，留意脚步、玻璃和谈话。
+左键近身挥爪，右键向前冲刺，6 秒后可再用。靠近灯杆按 E 可砸坏亮着或未亮的灯。
+强光会使你减速、哀嚎。灵体耗尽后暂时消散，7 秒后从北码头返回。
+
+ENGLISH QUICK START
+
+Extract all files. Run Fogwatch.exe. The menus are in Chinese.
+The first main menu option is Solo. Choose runner, hunter or a no-threat walkthrough, in that order.
+The second main menu option is LAN. The first button hosts. Guests enter the host's private IP and press Join.
+Use the same build on the same trusted network. UDP 24717. Join before the host starts.
+One hunter versus 1–4 runners. Empty seats are filled by bots. Hold V for proximity voice.
+
+WASD move, mouse look, E interact, Space knock, hold Tab for the map, Esc menu, F11 fullscreen.
+Runner: E to collect a fuse from any of the four buildings. Carry it to the south face of the clock tower.
+Install three fuses, then use E at the south exit to win. Shift to sprint, Ctrl to sneak.
+F for flashlight. E to switch on a lamp, take a battery or revive a teammate. G to drop a fuse or torch.
+Q or left mouse throws an empty bottle. Use noise to draw the hunter away.
+Hunter: track sounds, left mouse to strike, right mouse to dash, E to smash lamps.
+Down all runners or hold out for five minutes. Light burns you. Return after seven seconds if dispersed.
