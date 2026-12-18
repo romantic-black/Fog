@@ -2,7 +2,7 @@ extends Node
 
 # Room owner runs the only authoritative simulation. Peers submit controls
 # and discrete actions, never positions, inventory changes or hit claims.
-const PORT=24717
+const PORT=24718
 const RoundSim=preload("res://scripts/round.gd")
 const Voice=preload("res://scripts/radio.gd")
 signal changed
@@ -334,7 +334,7 @@ func _route_voice(index:int,data:PackedByteArray):
 		return
 	s.speak(index)
 	for p in s.players:
-		if p.owner<=0 or p.id==index or p.stun>0:
+		if p.owner<=0 or p.id==index:
 			continue
 		var gain:float=s.earshot(index,p.id)
 		if gain>0:

@@ -85,8 +85,8 @@ func _process(dt):
 	var p=app.sim.players[app.session.slot] if live else null
 	fade.set_shader_parameter("menu",0.0 if page=="play" else 1.0)
 	fade.set_shader_parameter("shade",1.0 if live and p.id==0 else 0.0)
-	fade.set_shader_parameter("blind",1.0 if live and p.stun>0 else 0.0)
-	fade.set_shader_parameter("hit",maxf(hit,0.7 if live and p.burn>0 else 0.0))
+	fade.set_shader_parameter("blind",app.world.threat*0.22 if live else 0.0)
+	fade.set_shader_parameter("hit",maxf(hit,0.7 if live and p.pain>0 else 0.0))
 	queue_redraw()
 
 func menu_input(event:InputEvent):
@@ -153,7 +153,7 @@ func _draw():
 		match page:
 			"home":
 				_logo(118,99)
-				_txt(157,107,"回潮渡口    /    第 07 航站",19,MUTED,1)
+				_txt(157,107,"负二层    /    地下候船区",19,MUTED,1)
 				_txt(90,239,"雾港夜班",101,PAPER,1)
 				_txt(98,285,"F  O  G  W  A  T  C  H",27,ORANGE,2)
 				_line(378,277,137,ORANGE)
@@ -196,10 +196,10 @@ func _draw():
 			"end":
 				_result()
 		_txt(96,760,"F11   全屏       M   静音       Esc   返回",16,MUTED)
-		_txt(1364,760,"NIGHT   01      /      DEMO   0.1.0",17,PAPER,2,2)
+		_txt(1364,760,"LEVEL   B2      /      DEMO   0.2.0",17,PAPER,2,2)
 	if expires>0 and not map_open:
 		var w=font.get_string_size(notice,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+62
-		var y=160 if page=="play" else 700
+		var y=76 if page=="play" else 700
 		draw_rect(Rect2(720-w/2,y-31,w,46),PANEL)
 		_txt(720,y,notice,19,ORANGE,0,1)
 
@@ -233,8 +233,8 @@ func _result():
 	_heading("巡夜人撤离" if human_win else "听潮客获胜","SHIFT REPORT")
 	_txt(96,285,{"caught":"巡夜人全部倒下","timeout":"末班船已离港","escape":"南闸通电，末班船出发"}[s.result],21,ORANGE,1)
 	_txt(96,339,"用时  %s        总闸  %d / 3"%[_clock(s.time),s.installed],21,PAPER)
-	_txt(96,393,"投瓶  %d        救起  %d        砸灯  %d"%[s.scores.throws,s.scores.revives,s.scores.breaks],19,MUTED)
-	_txt(96,434,"命中  %d        驱散听潮客  %d 次"%[s.scores.hits,s.scores.banish],19,MUTED)
+	_txt(96,393,"投瓶  %d        救起  %d        穿管  %d"%[s.scores.throws,s.scores.revives,s.scores.ducts],19,MUTED)
+	_txt(96,434,"扑中  %d        逼退听潮客  %d 次"%[s.scores.hits,s.scores.retreats],19,MUTED)
 	if app.session.server:
 		_button(506,"again","返回候船室" if app.session.net else "再来一局","AGAIN")
 	else:
@@ -242,34 +242,34 @@ func _result():
 	_button(574,"home","返回主菜单","ESC")
 
 func _manual():
-	draw_rect(FULL,Color("04121bef"))
+	draw_rect(FULL,Color("04121bf5"))
 	_logo(115,82)
-	_txt(155,94,"值班手册    /    FIELD GUIDE",29,PAPER,1)
+	_txt(155,94,"地下候船区    /    B2   FIELD GUIDE",29,PAPER,1)
 	_line(96,129,1248)
 	_txt(96,197,"01    巡夜人",30,ORANGE,1)
 	_txt(768,197,"02    听潮客",30,CYAN,1)
 	var left=[
-		"四栋楼各有一枚保险丝，拿到三枚就够了。",
-		"每次带一枚到钟楼南侧，按 E 装入总闸。",
-		"通电后任一人回南闸按 E，全队获胜。",
-		"F 开关手电，照准鬼会灼伤它。电池能补电。",
-		"E 开路灯，亮 14 秒。关灯后冷却 17 秒。",
-		"Q 或左键扔瓶，G 放保险丝，空手时放手电。",
-		"Shift 跑 5 秒，Ctrl 轻步。挨两击倒地，队友按 E 救人。"]
+		"从四个房间取三枚保险丝，每次只能带一枚。",
+		"在中央配电间南侧按 E 装入，通电后去南闸撤离。",
+		"F 开合打火机，只能照近处。Ctrl 轻步可藏起脚步。",
+		"按 Q 投瓶误导听潮客。G 可把保险丝留给同伴。",
+		"青灯开关能保住一小块地方 18 秒，再等 36 秒。",
+		"Shift 快走会暴露你。地板上的格栅能通向别处。",
+		"被扑两次会倒下。靠近同伴按 E 扶起，留意身后。"]
 	var right=[
-		"五分钟内拖住巡夜人，或把他们全部击倒。",
-		"你看不清远处的人，但能听到更远的声音。",
-		"听脚步和开门声，也要小心飞向别处的瓶子。",
-		"左键近身挥爪，右键向前冲刺，冷却 6 秒。",
-		"E 砸坏路灯，32 秒后电路会自动恢复。",
-		"强光会让你减速、哀嚎，及时躲进转角。",
-		"灵体耗尽后，7 秒后从北码头重新出现。"]
+		"七分钟内拦住所有人。你能感知墙壁和门的形状。",
+		"可听见的脚步和说话会在墙后显出短暂的人形。",
+		"安静的人会消失。门、管道和碎瓶只留下波纹。",
+		"按住右键凝听，走得更慢，能听见更远的动静。",
+		"左键向前扑抓。浓雾时能扑得更远，撞墙会停。",
+		"通电的灯会打断扑击，逼你退回暗处，雾也会散。",
+		"在上箭头下按 E 钻入天花板。落地前有金属声。"]
 	for i in left.size():
 		_txt(96,251+i*44,left[i],20,PAPER)
 		_txt(768,251+i*44,right[i],20,PAPER)
 	_line(96,566,1248)
 	_txt(96,613,"WASD  移动       鼠标  转向       E  交互       空格  敲响       Tab  按住看地图       V  按住说话       Esc  菜单",20,CYAN,1)
-	_txt(96,658,"戴耳机更容易分辨方向。联机说话时，人能听到约 10 米，鬼能听到约 15 米，隔墙更短。",18,MUTED)
+	_txt(96,658,"联机通话范围约 10 米，鬼能听到约 15 米，隔墙距离更短。说话，即使藏在墙后也会显形。",18,MUTED)
 	_button(705,"back","返回","ESC")
 
 func _clock(seconds:float) -> String:
@@ -279,23 +279,21 @@ func _clock(seconds:float) -> String:
 func _prompt(obj:Dictionary,p:Dictionary,s) -> String:
 	var k:int=obj.index
 	match obj.kind:
-		"rescue":return "E   救起队友"
-		"glass":return "空瓶已满" if p.glass>=3 else "E   拾取空瓶"
+		"rescue":return "E   扶起同伴"
+		"glass":return "空瓶已满" if p.glass>=2 else "E   拾取桌上的空瓶"
 		"fuse":return "已携带保险丝" if p.fuse else ("总闸已通电" if s.installed>=3 else "E   拾取保险丝")
-		"cell":return "需要手电" if not p.torch else ("电量充足" if p.energy>=98 else "E   电池补充  +65")
-		"torch":return "已携带手电" if p.torch else "E   拾取手电"
-		"door":return "E   关闭卷门" if s.opened[k] else "E   拉起卷门"
+		"door":return "E   关上隔断门" if s.opened[k] else "E   推开隔断门"
 		"lamp":
 			var l=s.lamps[k]
-			if l.broken:
-				return "灯已损坏    %d s"%ceili(l.cd)
-			if p.id==0:
-				return "E   砸坏路灯"
 			if l.cd>0:
-				return "路灯冷却    %d s"%ceili(l.cd)
-			return "E   关闭路灯    %d s"%ceili(l.on) if l.on>0 else "E   点亮路灯    14 s"
+				return "电路恢复中    %d s"%ceili(l.cd)
+			return "灯还亮着    %d s"%ceili(l.on) if l.on>0 else "E   接通顶灯   /   18 秒"
+		"duct":
+			if p.grate_cd>0:
+				return "稍作停留    %d s"%ceili(p.grate_cd)
+			return ("E   攀入顶管    " if p.id==0 else "E   钻进地管    ")+Harbor.DUCT_NAMES[k>>1]
 		"panel":return "E   装入保险丝" if p.fuse else "总闸缺少保险丝"
-		"exit":return "E   拉闸撤离" if s.installed>=3 else "南闸未通电"
+		"exit":return "E   拉闸撤离" if s.installed>=3 else "南闸尚未通电"
 	return ""
 
 func _hud():
@@ -303,112 +301,102 @@ func _hud():
 	var slot:int=app.session.slot
 	var p=s.players[slot]
 	var ghost=slot==0
-	var col=RED if ghost else ORANGE
+	var col=CYAN if ghost else ORANGE
 	if map_open:
 		_map(s,p)
 		return
-	draw_rect(Rect2(35,33,368,103),PANEL)
-	draw_rect(Rect2(35,33,4,103),col)
-	_txt(60,69,"总闸",21,PAPER,1)
-	for i in 3:
-		var x=122+32*i
-		draw_rect(Rect2(x,51,24,18),CYAN if i<s.installed else Color("32434a"))
-		draw_rect(Rect2(x+6,55,12,10),INK)
-	_txt(379,71,"探路" if s.practice else _clock(s.ROUND_TIME-s.time),26,ORANGE if s.time>240 else PAPER,1 if s.practice else 2,2)
-	var goal="去楼内找保险丝，按住 Tab 看图"
+	var goal="找三枚保险丝"
 	if ghost:
-		goal="听声追猎，阻止巡夜人离港"
+		goal="守住南闸"
 	elif p.fuse:
-		goal="去钟楼南面，按 E 装入保险丝"
-	if s.installed>=3:
-		goal="守住南闸" if ghost else "南闸通电，回南闸按 E 撤离"
-	_txt(60,111,goal,19,CYAN)
-	draw_rect(Rect2(1173,33,232,64),PANEL)
-	_txt(1192,74,"听潮客" if ghost else "巡夜人  %02d"%slot,21,col,1)
-	_txt(1384,74,"SOLO" if not app.session.net else "LAN",18,MUTED,2,2)
+		goal="带往中央配电间南侧"
+	if s.installed>=3 and not ghost:
+		goal="南闸已通电，按 E 撤离"
+	_txt(54,65,"B2     /     "+goal,20,PAPER,1)
+	_line(54,79,224,Color(col,0.45))
+	for i in 3:
+		var x=62+i*22
+		draw_rect(Rect2(x-6,95,13,8),col if i<s.installed else Color("4a5656"))
+	_txt(136,106,"安心探路" if s.practice else _clock(s.ROUND_TIME-s.time),17,ORANGE if s.time>360 else MUTED,1 if s.practice else 2)
 	if not ghost:
+		var index=0
 		for q in s.players:
 			if q.id==0 or q.id==slot:
 				continue
-			var status="倒地" if q.hp<=0 else ("携带保险丝" if q.fuse else "行动中")
-			var index=q.id-(1 if q.id>slot else 0)
-			draw_rect(Rect2(1173,69+index*34,232,32),Color("07161ec2"))
-			_txt(1191,92+index*34,("%02d   "%q.id)+("AI" if q.owner==0 else "同伴"),16,MUTED,1)
-			_txt(1386,92+index*34,status,16,RED if q.hp<=0 else CYAN,1,2)
-	var active=app.voice.enabled
-	if active or app.sound.muted:
-		_txt(720,70,("正在说话" if app.voice.peak>0.008 else "按住通话 · 未检测到声音") if active else "已静音",18,CYAN,1,1)
-	if ghost and p.stun>0:
-		_txt(720,393,"灵体消散",46,RED,1,1)
-		_txt(720,448,"%d 秒后返回北码头"%ceili(p.stun),23,PAPER,1,1)
+			var status="倒地" if q.hp<=0 else ("带着保险丝" if q.fuse else "同行")
+			_txt(1384,61+27*index,("%02d   "%q.id)+("AI   " if q.owner==0 else "")+status,16,RED if q.hp<=0 else MUTED,1,2)
+			index+=1
+	if app.voice.enabled:
+		_txt(720,69,"正在说话" if app.voice.peak>0.008 else "通话中 · 未检测到声音",18,CYAN,1,1)
+	elif app.sound.muted:
+		_txt(720,69,"已静音",18,MUTED,1,1)
+	if p.vent>=0:
+		_txt(720,596,"正在穿过    "+Harbor.DUCT_NAMES[p.vent],22,PAPER,1,1)
+		draw_rect(Rect2(548,622,344,3),DIM)
+		draw_rect(Rect2(548,622,344*p.progress,3),col)
+		_txt(720,662,"W   加速        S   放慢        出口会发出声响",18,MUTED,1,1)
 		return
 	if p.hp<=0:
-		draw_rect(Rect2(0,510,1440,86),PANEL)
-		_txt(720,545,"你已倒地   /   等待救援",24,RED,1,1)
-		_txt(720,577,"按 V 向附近的同伴求助，听潮客也能听见。" if app.session.net else "同伴会尝试绕开听潮客来救你。",18,PAPER,0,1)
+		_txt(720,532,"你已倒地    /    等待救援",25,RED,1,1)
+		_txt(720,574,"按 V 呼救，听潮客也能听见。" if app.session.net else "同伴会设法来救你。",18,PAPER,0,1)
 		return
 	var obj=s.target(slot)
-	var focus=not obj.is_empty()
-	draw_arc(Vector2(720,405),8 if focus else 3,0,TAU,24,INK,3.5,true)
-	draw_arc(Vector2(720,405),8 if focus else 3,0,TAU,24,CYAN if focus else PAPER,1.75,true)
-	if focus:
+	if not obj.is_empty():
 		var prompt=_prompt(obj,p,s)
-		var w=heavy.get_string_size(prompt,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x+54
-		draw_rect(Rect2(720-w/2,459,w,51),PANEL)
-		_txt(720,492,prompt,21,CYAN,1,1)
-	draw_rect(Rect2(35,682,318,91),PANEL)
-	_txt(55,719,"灵体" if ghost else "生命",17,MUTED,1)
-	_meter(110,706,216,p.hp,col)
+		var w=heavy.get_string_size(prompt,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+60
+		draw_rect(Rect2(720-w/2,553,w,48),PANEL)
+		_txt(720,584,prompt,20,PAPER,1,1)
 	if ghost:
-		_txt(55,754,"冲刺",17,MUTED,1)
-		_meter(110,741,216,100.0-p.dash/6*100,CYAN)
+		var charged=p.mist>=50
+		var status="凝听中" if p.keys&s.LISTEN else ("浓雾" if charged else "薄雾")
+		_txt(54,741,status,23,CYAN,1)
+		_txt(54,771,"右键  凝听     左键  扑抓",17,MUTED)
+		_txt(1384,741,("等待  %.1f s"%p.dash) if p.dash>0 else ("可远扑" if charged else "可近扑"),21,PAPER,1,2)
+		if p.pain>0:
+			_txt(720,227,"灯光刺痛了你，正在退回暗处",22,ORANGE,1,1)
 	else:
-		_txt(55,754,"手电" if p.torch else "无灯",17,MUTED,1)
-		_meter(110,741,216,p.energy if p.torch else 0,CYAN if p.lit else MUTED)
-		if p.stamina<99.9:
-			draw_rect(Rect2(35,638,318,43),PANEL)
-			_txt(55,666,"气喘" if p.winded else "耐力",17,RED if p.winded else MUTED,1)
-			_meter(110,652,216,p.stamina,RED if p.winded else PAPER)
-	if ghost:
-		draw_rect(Rect2(1106,682,299,91),PANEL)
-		_txt(1128,719,"左键   挥爪    /    右键   冲刺",18,PAPER,1)
-		_txt(1128,754,"E   砸灯或开关卷门",17,CYAN)
-		if p.burn>0:
-			_txt(720,263,"光灼   /   离开亮处",24,RED,1,1)
-	else:
-		draw_rect(Rect2(1077,682,328,91),PANEL)
-		_txt(1098,720,"Q   空瓶     %d / 3"%p.glass,19,PAPER,1)
-		_txt(1381,720,"●  保险丝" if p.fuse else "○  保险丝",19,ORANGE if p.fuse else MUTED,1,2)
-		_txt(1098,754,"F   手电      G   放下      Ctrl   轻步",16,CYAN)
-	_txt(720,755,"Tab  地图     空格  敲响     "+("V  通话     " if app.session.net else "")+"Esc  菜单",17,PAPER,1,1)
-
-func _meter(x:float,y:float,w:float,v:float,col:Color):
-	draw_rect(Rect2(x,y,w,10),Color("2d4249"))
-	draw_rect(Rect2(x,y,w*clampf(v/100,0,1),10),col)
+		var status="轻步" if p.keys&s.SNEAK else ("气喘" if p.winded else ("快走" if p.speed>2.6 else "巡夜人"))
+		_txt(54,753,status+("    ·    受伤" if p.hp<100 else ""),19,RED if p.hp<100 else MUTED,1)
+		_txt(1384,741,"空瓶   %d / 2"%p.glass+("      保险丝" if p.fuse else ""),21,ORANGE if p.fuse else PAPER,1,2)
+		_txt(1384,771,"Q   投瓶      F   火机      Ctrl   轻步",16,MUTED,0,2)
+		for j in s.lamps.size():
+			if s.lamps[j].on>0 and Harbor.LIGHTS[j].distance_to(p.pos)<s.LAMP_R and s.protected_at(p.pos):
+				_txt(720,690,"灯下安全     %d s"%ceili(s.lamps[j].on),18,ORANGE,1,1)
+				break
+	_txt(720,761,"Tab  地图     空格  敲响     "+("V  通话     " if app.session.net else "")+"Esc  菜单",16,MUTED,0,1)
 
 func _map(s,p):
-	draw_rect(FULL,Color("04111cf2"))
+	draw_rect(FULL,Color("04111cf5"))
 	var scale_px=14.0
-	var c=Vector2(432,405)
+	var c=Vector2(421,405)
 	for i in 4:
 		var v:Vector2=Harbor.WINGS[i]
 		var center=c+v*12*scale_px
-		draw_rect(Rect2(center-Vector2.ONE*98,Vector2.ONE*196),Color(Color(Harbor.TINTS[i]),0.26))
+		draw_rect(Rect2(center-Vector2.ONE*98,Vector2.ONE*196),Color(Color(Harbor.TINTS[i]),0.29))
 	for obj in s.land.solids:
 		var rect=Rect2(c+(obj.pos-obj.size*0.5)*scale_px,obj.size*scale_px)
-		draw_rect(rect,Color("87a6ae") if obj.kind in ["wall","rail","tower"] else Color("36505a"))
+		draw_rect(rect,Color("87a6ae") if obj.kind in ["wall","outer","divider","breaker"] else Color("36505a"))
+	for j in Harbor.DUCTS.size():
+		var duct=Harbor.DUCTS[j]
+		if (p.id==0)!=duct[2]:
+			continue
+		var a=c+duct[0]*scale_px
+		var b=c+duct[1]*scale_px
+		draw_dashed_line(a,b,Color("ab8abc"),1.9,5)
+		for pt in [a,b]:
+			draw_circle(pt,10,Color("392c4c"))
+			_txt(pt.x,pt.y+5,str(j-2 if p.id==0 else j+1),14,PAPER,2,1)
 	for i in 4:
 		var v:Vector2=Harbor.WINGS[i]
 		var center=c+v*12*scale_px
-		_txt(center.x,center.y+6,char(65+i)+" "+Harbor.SIGNS[i].replace(" ",""),17,PAPER,1,1)
-		var fuse=c+v*Vector2(11.8,16)*scale_px
+		_txt(center.x,center.y+6,char(65+i)+" "+Harbor.SIGNS[i],16,PAPER,1,1)
+		var fuse=c+Harbor.FUSES[i]*scale_px
 		draw_rect(Rect2(fuse-Vector2(5,8),Vector2(10,16)),ORANGE)
-	for j in s.land.doors.size():
-		var d=s.land.doors[j]
+	for d in s.land.doors:
 		draw_rect(Rect2(c+d.box.position*scale_px,d.box.size*scale_px),Color("698792"))
 	for loc in Harbor.SWITCHES:
 		draw_arc(c+loc*scale_px,6,0,TAU,16,CYAN,3,true)
-	_txt(c.x,c.y+1,"钟楼",17,INK,1,1)
+	_txt(c.x,c.y+1,"总闸",17,INK,1,1)
 	draw_circle(c+Harbor.PANEL*scale_px,6,ORANGE)
 	_txt(c.x,c.y+329,"南  闸",18,CYAN,1,1)
 	_txt(c.x,c.y-328,"北   N",18,MUTED,1,1)
@@ -416,16 +404,17 @@ func _map(s,p):
 	var dir=Harbor.forward(app.world.face_yaw)
 	draw_circle(arrow,14,INK)
 	draw_colored_polygon(PackedVector2Array([arrow+dir*13,arrow-dir*8+dir.orthogonal()*8,arrow-dir*5,arrow-dir*8-dir.orthogonal()*8]),PAPER)
-	_txt(843,169,"回潮渡口",44,PAPER,1)
-	_txt(845,215,"D O C K    0 7      /      区 域 图",17,MUTED)
-	_line(845,252,418)
-	_txt(845,312,"橙色方块    保险丝初始位置",20,ORANGE,1)
-	_txt(845,357,"青色圆环    路灯开关",20,CYAN,1)
-	_txt(845,402,"白色箭头    你的位置与朝向",20,PAPER,1)
+	_txt(835,153,"地下候船区",42,PAPER,1)
+	_txt(837,204,"B 2     /     疏 散 平 面 图",18,MUTED)
+	_line(837,236,435)
+	_txt(837,287,"橙色方块     保险丝原位",20,ORANGE,1)
+	_txt(837,332,"青色圆环     可用顶灯的开关",20,CYAN,1)
+	_txt(837,377,"紫色虚线     "+("天花板通道" if p.id==0 else "地板通风管"),20,Color("cdb0db"),1)
+	_txt(837,422,"白色箭头     你的位置与朝向",20,PAPER,1)
 	if p.id!=0:
-		_txt(845,481,"从四栋楼任选三栋，去钟楼南侧送电。",20,PAPER)
-		_txt(845,525,"侧门一直敞开，卷门可以拖住追兵。",20,MUTED)
+		_txt(837,501,"任取三枚，回中央总闸南面逐枚装入。",20,PAPER)
+		_txt(837,545,"档案室、医务室的顶灯无法修复。",19,MUTED)
 	else:
-		_txt(845,481,"留心卷门和总闸的声音。",20,PAPER)
-		_txt(845,525,"靠近灯杆按 E，能让路灯熄灭 32 秒。",20,MUTED)
-	_txt(845,652,"松开 Tab 收起    /    对局仍在进行",18,ORANGE,1)
+		_txt(837,501,"听见响动，抄近路去堵住出口。",20,PAPER)
+		_txt(837,545,"听不到人声或脚步，人形就会消失。",19,MUTED)
+	_txt(837,660,"松开 Tab 收起    /    对局仍在进行",18,ORANGE,1)

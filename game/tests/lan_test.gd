@@ -53,7 +53,7 @@ func _physics_process(dt):
 			net.start_match()
 			print("HOST started ",net.roster)
 			s.players[1].pos=Vector2(1.3,16.8)
-			s.players[2].pos=Vector2(1.3,15.84)
+			s.players[2].pos=Vector2(1.06,16.58)
 			began=Time.get_ticks_msec()
 			stage=1
 		if stage==1 and s.players[2].glass==1 and voice.heard>=2:
@@ -84,8 +84,21 @@ func _physics_process(dt):
 		if stage==7 and net.hunter>1:
 			net.crew_size=1
 			net.start_match()
-			s.players[1].pos=Vector2(0,-15.15)
+			s.players[0].pos=Vector2(-10,2.65)
+			s.players[1].pos=Vector2(-10,6.75)
+			s.players[1].move=Vector2.RIGHT
 			stage=8
+		if stage==8 and s.time<0.42:
+			s.players[1].move=Vector2.RIGHT
+		elif stage==8 and s.time<1.07:
+			s.players[1].move=Vector2.LEFT
+			s.players[1].keys=s.SNEAK
+		elif stage==8 and s.time<1.62:
+			s.players[1].move=Vector2.ZERO
+			net._outgoing_voice(data)
+		elif stage==8 and s.time<1.9:
+			s.players[0].pos=Vector2(0,-17)
+			s.players[1].pos=Vector2(0,-15.15)
 		if stage==8 and s.players[1].hp==50:
 			print("HOST second round ghost hit OK")
 			stage=9
@@ -104,10 +117,19 @@ func _physics_process(dt):
 				quit(6)
 				return false
 			net.input_frame(Vector2.ZERO,PI,0,0)
-			if stage==4 and s.tick>4:
-				net.action(s.STRIKE,PI,0)
+			if stage==4 and s.players[1].echo>0 and not s.land.clear(s.players[0].pos,s.players[1].pos,s.opened):
+				print("GUEST through-wall footfall imprint OK")
 				stage=5
-			if stage==5 and s.players[1].hp==50:
+			if stage==5 and s.time>0.64 and s.players[1].keys==s.SNEAK and s.players[1].echo<=0:
+				print("GUEST crouch hides imprint OK")
+				stage=6
+			if stage==6 and voice.heard>0 and s.players[1].echo>0:
+				print("GUEST through-wall speech imprint OK")
+				stage=7
+			if stage==7 and s.time>1.95:
+				net.action(s.POUNCE,PI,0)
+				stage=8
+			if stage==8 and s.players[1].hp==50:
 				print("GUEST hunter switch, attack and damage OK")
 				net.disconnect_room()
 				quit()
@@ -153,7 +175,7 @@ func _full_room():
 			if s.players.size()!=5 or s.players.any(func(p):return p.owner==0):
 				quit(7)
 				return
-			net.action(s.DASH if net.slot==0 else s.THROW,PI if net.slot==0 else 0.0,0.0)
+			net.action(s.POUNCE if net.slot==0 else s.THROW,PI if net.slot==0 else 0.0,0.0)
 			stage=1
 		if stage==1 and net.finish_sent and s.result=="timeout" and s.scores.throws==4 and s.players[0].dash>0:
 			print("GUEST state OK, final result received, slot ",net.slot)

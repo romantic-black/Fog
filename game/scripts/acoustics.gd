@@ -2,11 +2,11 @@ extends Node
 
 const Harbor=preload("res://scripts/harbor.gd")
 const RATE=22050
-const DURATIONS={"rain":2.2,"step":0.27,"wood":0.28,"drag":0.46,"door":0.82,"click":0.09,
+const DURATIONS={"ventilation":3.7,"grate":0.69,"step":0.27,"wood":0.28,"drag":0.46,"door":0.82,"click":0.09,
 	"switch":0.31,"toss":0.29,"pickup":0.15,"glass":0.83,"smash":0.97,"knock":0.43,
 	"hit":0.42,"miss":0.4,"shriek":1.22,"relay":1.1,"rescue":0.43}
 var clips={}
-var rain:AudioStreamPlayer
+var hum:AudioStreamPlayer
 var pool=[]
 var cursor=0
 var muted=false
@@ -16,11 +16,11 @@ func setup():
 	rng.seed=100
 	for k in DURATIONS:
 		clips[k]=_render(k,DURATIONS[k],rng)
-	rain=AudioStreamPlayer.new()
-	add_child(rain)
-	rain.stream=clips.rain
-	rain.volume_db=-19
-	rain.play()
+	hum=AudioStreamPlayer.new()
+	add_child(hum)
+	hum.stream=clips.ventilation
+	hum.volume_db=-19
+	hum.play()
 	for j in 28:
 		var source=AudioStreamPlayer3D.new()
 		source.attenuation_model=AudioStreamPlayer3D.ATTENUATION_DISABLED
@@ -28,8 +28,8 @@ func setup():
 		add_child(source)
 		pool.append(source)
 
-func update_room(indoor:bool):
-	rain.volume_db=-65 if muted else (-26 if indoor else -18)
+func update_room(listening:bool):
+	hum.volume_db=-65 if muted else (-36 if listening else -22)
 
 func emit(e:Array,s,slot:int):
 	if muted or not clips.has(e[0]):
@@ -37,20 +37,19 @@ func emit(e:Array,s,slot:int):
 	var kind:String=e[0]
 	var pos:Vector2=e[1]
 	var listener=s.players[slot]
-	var distance:float=listener.pos.distance_to(pos)
+
 	var clear_path=s.land.clear(listener.pos,pos,s.opened)
-	var radius:float=e[3]*(1.4 if slot==0 else 1.0)*(1.0 if clear_path else 0.63)
-	if distance>radius:
+	var vol=s.sound_gain(slot,pos,e[3])
+	if vol<=0:
 		return
-	var vol=clampf(1.0-distance/maxf(0.1,radius),0.002,1)
-	if not clear_path:
-		vol*=0.54
+
 	var src:AudioStreamPlayer3D=pool[cursor]
 	cursor=(cursor+1)%pool.size()
 	src.stop()
 	src.stream=clips[kind]
 	src.position=Harbor.xyz(pos,0.2 if kind in ["glass","step","wood","drag"] else 1.38)
 	src.pitch_scale=randf_range(0.92,1.08)
+	src.attenuation_filter_db=-15 if not clear_path else -3
 	src.attenuation_filter_cutoff_hz=17500 if clear_path else 1300
 	src.volume_db=linear_to_db(vol)-1.5
 	if e[2]==slot and kind in ["wood","drag","step"]:
@@ -77,8 +76,8 @@ func _render(kind:String,length:float,rng:RandomNumberGenerator) -> AudioStreamW
 		deep=lerpf(deep,lp,0.036)
 		var value=0.0
 		match kind:
-			"rain":
-				value=0.5*lp+0.6*deep+0.105*r
+			"ventilation":
+				value=(lp*0.074+deep*1.3)*(0.86+0.13*sin(f*TAU*2))
 				if r>0.998:
 					ring=0.1
 				ring*=0.86
@@ -96,7 +95,7 @@ func _render(kind:String,length:float,rng:RandomNumberGenerator) -> AudioStreamW
 			"shriek":
 				var phase=t*(2640-1235*f)+4*sin(t*73)+lp
 				value=(sin(phase)*0.21+sin(phase*1.026)*0.16+sin(phase*0.494)*0.22+lp*0.56)*pow(sin(PI*f),0.65)
-			"door","relay":
+			"door","relay","grate":
 				var clank=exp(-23*t)+exp(-39*absf(t-length*0.76))
 				value=(lp+2.65*deep+0.35*sin(724*t))*clank+sin(PI*f)*(lp*0.38+deep*1.04)*(0.73+0.26*sin(t*92))
 			"click","switch","pickup":
@@ -107,16 +106,18 @@ func _render(kind:String,length:float,rng:RandomNumberGenerator) -> AudioStreamW
 				var amp=exp(-24*t)+(0.71*exp(-35*absf(t-0.17)) if kind=="knock" else 0.0)
 				value=(3*deep+0.66*lp+0.43*sin(900*t*exp(-2*t)))*amp
 		last=r
-		if kind!="rain":
+		if kind=="grate":
+			value+=r*0.33*(0.6+0.4*cos(68*t))*exp(-3*f)
+		if kind!="ventilation":
 			value*=minf(1,t*550)*minf(1,(length-t)*120)
 		data.encode_s16(j*2,int(clampf(value,-1,1)*30000))
 	stream.data=data
-	if kind=="rain":
+	if kind=="ventilation":
 		stream.loop_mode=AudioStreamWAV.LOOP_FORWARD
 		stream.loop_end=n
 	return stream
 
 func stop_all():
-	rain.stop()
+	hum.stop()
 	for src in pool:
 		src.stop()

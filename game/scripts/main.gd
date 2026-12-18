@@ -7,10 +7,10 @@ const Audio=preload("res://scripts/acoustics.gd")
 const Radio=preload("res://scripts/radio.gd")
 const Session=preload("res://scripts/session.gd")
 const Interface=preload("res://scripts/interface.gd")
-const MESSAGES={"fuse":"拿到保险丝，回钟楼南侧送电","cell":"已补充电量","glass":"拿到空瓶，按 Q 向前扔",
-	"torch":"已拿起手电","flat":"手电没电了，找一块蓝色电池","power":"保险丝已装入总闸",
-	"gate":"南闸已通电","saved":"队友已被救起","down":"巡夜人倒地","banish":"听潮客将消散 7 秒",
-	"return":"听潮客重返渡口","blocked":"门下有人或物品","takeover":"玩家离线，AI 已接管"}
+const MESSAGES={"fuse":"带回中央配电间，南侧装入","glass":"空瓶在手，按 Q 远投",
+	"power":"保险丝已接通","gate":"南闸已通电","saved":"同伴被扶起","down":"有人倒下了",
+	"blocked":"门口被挡住了","takeover":"玩家离线，AI 已接管"}
+
 var land=Harbor.new()
 var sim=Simulation.new(land)
 var world=World.new()
@@ -53,7 +53,7 @@ func _start():
 	world.reset_view(sim,session.slot)
 	ui.show_page("play")
 	ui.hit=0
-	ui.toast("靠声音找人，左键挥爪，右键冲刺" if session.slot==0 else ("安心探路，无追击、无倒计时" if sim.practice else "按 E 拾取物品，按住 Tab 查看渡口"))
+	ui.toast("右键凝听，朝回声方向按左键扑抓" if session.slot==0 else ("安心探路，无追击、无倒计时" if sim.practice else "Ctrl 轻步    ·    Tab 平面图    ·    F 火机"))
 
 func _home():
 	session.disconnect_room()
@@ -65,13 +65,18 @@ func _home():
 
 func _cue(e:Array):
 	sound.emit(e,sim,session.slot)
-	if e[0] in ["glass","smash"]:
-		world.scatter(e[1],e[0],e[4])
+	if session.slot==0 and e[2]!=0 and e[3]>0:
+		var gain=sim.sound_gain(0,e[1],e[3])
+		if e[0]=="talk" and e[2]>0:
+			gain=sim.earshot(e[2],0)
+		world.echo_wave(e[1],e[0],gain)
+	if e[0]=="glass":
+		world.shatter(e[1])
 	if e[0]=="hit" and e[2]==session.slot:
 		ui.hit=1.0
 		world.shake=1
 	if e[4]!="" and MESSAGES.has(e[4]):
-		if e[2]==session.slot or e[4] in ["power","gate","saved","down","banish","return","takeover"]:
+		if e[2]==session.slot or e[4] in ["power","gate","saved","down","takeover"]:
 			ui.toast(MESSAGES[e[4]])
 
 func choose(key:String):
@@ -88,7 +93,7 @@ func choose(key:String):
 		"count":crew=crew%4+1
 		"host":
 			if session.host()!=OK:
-				ui.toast("无法创建房间，UDP 24717 可能已被占用")
+				ui.toast("无法创建房间，UDP 24718 可能已被占用")
 		"join":
 			if session.join(ui.ip.text)==OK:
 				ui.show_page("connecting")
@@ -163,20 +168,18 @@ func _input(event:InputEvent):
 		match event.physical_keycode:
 			KEY_E:action=sim.USE
 			KEY_Q:action=sim.THROW
-			KEY_F:action=sim.FLASH
+			KEY_F:action=sim.FLAME
 			KEY_G:action=sim.DROP
 			KEY_SPACE:action=sim.KNOCK
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index==MOUSE_BUTTON_LEFT:
-			action=sim.STRIKE if session.slot==0 else sim.THROW
+			action=sim.POUNCE if session.slot==0 else sim.USE
 		elif event.button_index==MOUSE_BUTTON_RIGHT:
-			action=sim.DASH if session.slot==0 else sim.FLASH
+			action=0 if session.slot==0 else sim.FLAME
 	if action!=0:
 		var p=sim.players[session.slot]
 		if action==sim.THROW and p.glass==0:
 			ui.toast("没有空瓶，靠近绿色玻璃瓶按 E 拾取")
-		if action==sim.FLASH and (not p.torch or p.energy<=0):
-			ui.toast("手电没电了，找一块蓝色电池" if p.torch else "没有手电，去南闸两侧找一支")
 		session.action(action,world.face_yaw,world.face_pitch)
 
 func _axis(plus:Key,minus:Key) -> int:
@@ -194,9 +197,13 @@ func _physics_process(dt):
 				keys|=sim.RUN
 			if Input.is_key_pressed(KEY_CTRL):
 				keys|=sim.SNEAK
+			if session.slot==0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+				keys|=sim.LISTEN
 		session.input_frame(axis,world.face_yaw,world.face_pitch,keys)
 		var p=sim.players[session.slot]
-		if not session.server:
+		if not session.server and p.vent>=0:
+			world.local_pos=p.pos
+		elif not session.server:
 			# Local movement prediction against the same walls as the server.
 			var predicted=land.slide(world.local_pos,sim.velocity(p)*dt,sim.opened)
 			var diff:Vector2=p.pos-predicted
@@ -214,7 +221,7 @@ func _process(dt):
 	if live:
 		ui.map_open=Input.is_key_pressed(KEY_TAB)
 	voice.transmit(live and session.net and Input.is_physical_key_pressed(KEY_V) and sim.can_talk(session.slot))
-	sound.update_room(session.active and Harbor.inside(world.local_pos))
+	sound.update_room(live and session.slot==0 and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT))
 	if session.active:
 		if live or session.net or ui.page=="end":
 			world.render(sim,session.slot,elapsed,dt)

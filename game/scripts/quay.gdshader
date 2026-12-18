@@ -20,15 +20,15 @@ void vertex() {
 void fragment() {
 	vec2 p=wp.xz;
 	vec2 a=abs(p);
-	bool roof=min(a.x,a.y)>5.0 && max(a.x,a.y)<19.0;
-	vec2 tile=p*(roof?vec2(.5,4.):vec2(.88,1.78));
+	bool roof=false;
+	vec2 tile=p*(roof?vec2(.5,4.):vec2(1.32));
 	tile.x+=.5*mod(floor(tile.y),2.);
 	float n=hash(floor(tile));
 	vec2 edge=abs(fract(tile)-.5);
 	float groove=smoothstep(.462,.496,max(edge.x,edge.y));
 	float patina=noise(p*.52)+.3*noise(p*5.)+.18*noise(p*17.);
-	float puddle=roof?0.:smoothstep(.51,.82,patina);
-	vec3 base=roof?vec3(.31,.245,.193):vec3(.18,.225,.246);
+	float puddle=smoothstep(.45,.77,patina);
+	vec3 base=roof?vec3(.31,.245,.193):vec3(.185,.217,.21);
 	base*=.68+n*.43+patina*.21-groove*.35;
 	if (!roof && (abs(min(a.x,a.y)-4.46)<.046 || (abs(min(a.x,a.y)-4.23)<.024 && fract(max(a.x,a.y)*.6)>.21))) {
 		base=mix(base,vec3(.77,.57,.245),smoothstep(.28,.65,patina)*.85);
@@ -44,8 +44,5 @@ void fragment() {
 	METALLIC=.2+puddle*.18;
 	SPECULAR=.82;
 	vec3 reflection=vec3(.036,.085,.125)*puddle*(.54+jitter);
-	// Broken warm reflections under the clock and the side street lanterns.
-	float streak=max(0.,1.-abs(a.x-3.5+(jitter-.5)*.52)*1.5);
-	float copper=max(0.,1.-abs(p.x+(jitter-.5)*.59)*1.6)*smoothstep(.0,3.,p.y);
-	EMISSION=reflection+vec3(.28,.117,.026)*(streak*.44+copper*.55)*puddle*(.25+jitter)+vec3(.12,.19,.2)*drop;
+	EMISSION=vec3(.0008,.0018,.002)*puddle;
 }

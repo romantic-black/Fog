@@ -1,60 +1,66 @@
-雾港夜班   FOGWATCH    /    回潮渡口 07
-Windows x64 · 试玩版 0.1.0
+雾港夜班   FOGWATCH    /    负二层
+Windows x64  ·  0.2.0
 
-先完整解压，再双击 Fogwatch.exe。请把同名 .pck 文件留在旁边。
-建议戴耳机。第一次可以选「单人试玩 → 安心探路」，没有鬼，也不限时。
+完整解压后，双击 FogwatchB2.exe，保留同名 PCK 文件。建议戴耳机。
+进「单人试玩」选身份。想先熟悉地形，选「安心探路」，没有鬼，也不限时。
 
-第一趟怎么跑
+第一次走地下候船区
 
-1. 出生在南闸，面向钟楼。按 E 拿脚边的绿瓶。左前是鱼市场，右前是候船厅。
-2. 走近卷门，按 E 开门。绕过货架，找到黄色保险丝。按 E 拾取。
-3. 回到钟楼朝南的一面，对着三格红灯按 E。三枚保险丝就能通电，四栋楼任选三栋。
-4. 任一巡夜人回到出生点的南闸，按 E 撤离，全队获胜。
-5. 按住 Tab 看图，白箭头是你，橙色方块是保险丝的初始位置。外圈的侧门一直敞开。
-
-和朋友联机
-
-两边使用同一版本，连入同一个局域网。用受信任的网络试玩。
-房主选「局域网联机 → 创建房间」，把候船室中和朋友处于同一网段的本机 IP 告诉对方。
-其他人输入房主的 IP，点「加入房间」。若在同一台电脑开两个窗口，输入 127.0.0.1。
-若系统询问网络访问权限，只选你信任的专用网络。游戏端口为 UDP 24717。
-开局前可以申请当听潮客。房主设置巡夜人总数，空位由 AI 补齐。最多 1 鬼和 4 人。
-请等朋友都进房后再点开始。中途不能加入。客机离线后 AI 接管。房主退出会结束房间。
-一局结束后房主可带大家回候船室换身份。联机时按 Esc 不暂停对局。
-
-双方通用
-
-WASD 移动，鼠标转向，按 E 开关卷门，空格敲响引人注意。
-联机时按住 V 说话，松开停止。用系统默认麦克风。隔墙声音会变弱。
-巡夜人在约 10 米内能听见，听潮客约 15 米。倒地后也可以呼救，小心鬼就在身边。
-M 静音只影响你听到的声音。Esc 菜单调灵敏度或离开。F11 全屏。
+你从南闸出发，右手边桌上有个空瓶。按 E 拿走，按 Q 扔出去。
+沿走廊往前走，在左侧找 C 区职工食堂。按 E 开隔断门，走到后墙边取保险丝。
+按住 Tab 看图，白箭头是你。中央配电间的南侧有三格红灯，对着它按 E 送电。
+A 档案室、B 排水泵房、C 职工食堂和 D 医务室各有一枚，拿任意三枚即可。
+送电后，任意一人回到南闸按 E，全队就能撤离。七分钟没走成或全员倒地，听潮客获胜。
 
 巡夜人
 
-Shift 最多连续跑 5 秒，Ctrl 轻步。F 或右键开关手电，瞄准 9 米内的鬼持续灼伤它。
-蓝色电池可补充 65 格电。按 G 先放下保险丝，没有保险丝时放下手电。
-南闸两侧的外巷有备用手电。绿瓶最多带三个，Q 或左键向准星方向投掷，抬头能扔得更远。
-靠近带青色开关的灯杆按 E，路灯可亮 14 秒。熄灭后冷却 17 秒，砸坏后 32 秒恢复。
-装饰灯不提供保护。被抓两次会倒地并掉落保险丝。队友靠近按 E 扶起，短时间内免伤。
+WASD 移动，鼠标转向。Ctrl 轻步不响。Shift 快走只撑几秒，声音很远。
+F 开合打火机。火苗只照近处，不能伤害或阻拦听潮客。开合声可能让你现形。
+按 E 拿瓶、拾取保险丝、开关隔断门、扶起倒下的同伴。左键也可以交互。
+最多拿两只空瓶和一枚保险丝。按 Q 扔瓶，稍稍抬头可以扔远些。G 放下保险丝。
+空格敲响招引注意。被扑两次会倒下，身上的保险丝会掉落。倒地后仍可按 V 呼救。
+
+青色开关能开顶灯。按 E 点亮，灯下安全 18 秒，随后冷却 36 秒。
+看地面光圈和「灯下安全」提示。强光会截断扑击、逼鬼退回黑暗。灯不能一直开。
+档案室和医务室的顶灯永远不亮。指示灯、门牌、配件柜和火机都不能保护你。
+地板上的格栅通往另一侧。按 E 进入，自动爬行，W 加速、S 放慢。越快越响。
 
 听潮客
 
-在 5 分钟内击倒全部巡夜人，或一直守住南闸。远处只能看见建筑，留意脚步、玻璃和谈话。
-左键近身挥爪，右键向前冲刺，6 秒后可再用。靠近灯杆按 E 可砸坏亮着或未亮的灯。
-强光会使你减速、哀嚎。灵体耗尽后暂时消散，7 秒后从北码头返回。
+第三人称视角里只有房间轮廓、门、掩体、顶管和亮起的危险区。
+附近的脚步和说话会显出墙后的人形。站定、轻步可藏起脚步回声，说话仍会暴露。
+人影是声音发生时的位置。关门削弱音量，远到听不见就不会显形。
+瓶子落地、门和管道只有波纹。有人丢瓶时，别只盯着玻璃碎掉的地方。
+按住右键凝听，走得更慢，能听得更远。左键朝前扑抓，撞墙就停，不能穿墙抓人。
+雾浓时能扑得更远。扑击会耗雾，暗处慢慢聚雾，听见声音也能加快恢复。
+有光的区域会打断扑抓，让你痛叫并退开。雾气散掉后躲回暗处就能恢复。
+在向上箭头下按 E 穿过天花板管道。落地前格栅会响，同伴可能趁机点灯。
+
+局域网
+
+所有人使用相同的 0.2.0 版本，连入同一可信局域网。与 0.1.0 不能混联。
+房主选「局域网联机 → 创建房间」。其他人输入房主在相同网段的 IPv4 地址加入。
+同一台电脑开两个窗口可填 127.0.0.1。本版端口为 UDP 24718。
+在候船室申请当鬼，房主设巡夜人总数。1 鬼对 1 到 4 名巡夜人，缺人由 AI 补位。
+满房仍未选鬼时最后一位担任听潮客。开局后不能加入。客机离线由 AI 接管，房主离开则散房。
+房主可以在结算后带全队回候船室，重新分配身份。
+按住 V 说话，松开停止，使用系统默认麦克风。约 10 米内的同伴和 15 米内的鬼能听见，隔墙更近。
+M 只静音接收，按住 V 仍能发声。F11 全屏，Esc 调整灵敏度或退出。联机开菜单不暂停。
+
+给两个人的第一局
+
+设一名巡夜人、一名听潮客。隔着食堂的门，先正常走两步，再按住 Ctrl，最后说句话。
+试试把瓶子扔向另一条路，在听潮客扑向碎瓶声时关门或躲进通风管。
 
 ENGLISH QUICK START
 
-Extract all files. Run Fogwatch.exe. The menus are in Chinese.
-The first main menu option is Solo. Choose runner, hunter or a no-threat walkthrough, in that order.
-The second main menu option is LAN. The first button hosts. Guests enter the host's private IP and press Join.
-Use the same build on the same trusted network. UDP 24717. Join before the host starts.
-One hunter versus 1–4 runners. Empty seats are filled by bots. Hold V for proximity voice.
-
-WASD move, mouse look, E interact, Space knock, hold Tab for the map, Esc menu, F11 fullscreen.
-Runner: E to collect a fuse from any of the four buildings. Carry it to the south face of the clock tower.
-Install three fuses, then use E at the south exit to win. Shift to sprint, Ctrl to sneak.
-F for flashlight. E to switch on a lamp, take a battery or revive a teammate. G to drop a fuse or torch.
-Q or left mouse throws an empty bottle. Use noise to draw the hunter away.
-Hunter: track sounds, left mouse to strike, right mouse to dash, E to smash lamps.
-Down all runners or hold out for five minutes. Light burns you. Return after seven seconds if dispersed.
+Extract all files. Launch FogwatchB2.exe. Chinese menus. Use headphones.
+Solo mode offers runner, hunter and a safe walkthrough. LAN uses UDP 24718. Join before starting.
+WASD move, mouse look, E interact, Space knock, hold V for proximity voice, hold Tab for the map.
+Runners carry three fuses one at a time from the four rooms to the south face of the center panel.
+Use E at the south exit to win. Hold Ctrl for silent steps. F toggles a harmless lighter.
+Press Q to throw a bottle, G to drop a fuse. E opens doors, revives allies and operates vents.
+Power a ceiling lamp for 18 seconds of protection. It needs 36 seconds to reset.
+The hunter sees structures and brief sound silhouettes even through walls. Glass only makes ripples.
+Hold right mouse to listen. Left mouse commits to a forward leap. Use E at overhead vents.
+Strong light forces retreat and disperses mist. Catch all runners or keep them here for seven minutes.

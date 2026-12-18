@@ -1,5 +1,4 @@
 extends SceneTree
-
 const Harbor=preload("res://scripts/harbor.gd")
 const RoundSim=preload("res://scripts/round.gd")
 var failures=0
@@ -9,133 +8,149 @@ func check(ok:bool,label:String):
 		failures+=1
 		printerr("FAIL ",label)
 
+func wait_sim(s,n:int):
+	for k in n:
+		s.advance(1.0/60)
+
 func _initialize():
 	var land=Harbor.new()
 	var s=RoundSim.new(land)
-	s.start([0,1,2])
+	s.start([1,2,3])
 	for item in s.items:
-		check(not land.blocked(item.pos,s.opened),"free "+str(item))
-		var path=land.route(Harbor.EXIT,item.pos)
-		check(not path.is_empty() and path[-1].distance_to(item.pos)<0.6,"path "+str(item.pos))
+		var path=land.route(Harbor.EXIT,item.approach)
+		check(not land.blocked(item.approach,s.opened) and not path.is_empty() and path[-1].distance_to(item.approach)<0.6,"path "+str(item.approach))
+		check(item.h>0.7 and land.blocked(item.mesh,[],0.01),"supported "+str(item.pos))
+	for d in Harbor.DUCTS:
+		for i in 2:
+			check(not land.blocked(d[i],s.opened),"duct "+str(d[i]))
+	for j in Harbor.LIGHTS.size():
+		check(not land.blocked(Harbor.LIGHTS[j],s.opened),"light "+str(j))
+		check(not land.blocked(Harbor.SWITCHES[j],s.opened,0.01),"switch "+str(j))
 	var p=s.players[1]
+	var g=s.players[0]
 	p.pos=Vector2(-10,4)
 	p.yaw=PI
-	check(s.target(1).get("kind")=="door","target door")
-	check(not land.clear(p.pos,Vector2(-10,6),s.opened),"shutter blocks sight")
-	check(land.slide(p.pos,Vector2(0,3),s.opened).y<5,"shutter stops sprint")
+	check(s.target(1).get("kind")=="door","door prompt")
+	check(not land.clear(p.pos,Vector2(-10,6),s.opened),"door blocks")
 	s.act(1,s.USE)
-	check(s.opened[4] and land.clear(p.pos,Vector2(-10,6),s.opened),"door open")
+	check(s.opened[4] and land.clear(p.pos,Vector2(-10,6),s.opened),"open")
 	p.pos=Vector2(-10,5)
 	s.locks[4]=0
 	s.act(1,s.USE)
-	check(s.opened[4],"no door crush")
-	p.pos=Vector2(1.3,15.9)
+	check(s.opened[4],"prevent crush")
+	p.pos=s.items[-2].approach
 	p.yaw=0
 	s.act(1,s.USE)
-	check(p.glass==1,"bottle")
+	check(p.glass==1,"take bottle")
 	s.act(1,s.THROW)
-	check(p.glass==0 and s.shots.size()==1,"launch")
-	for j in 120:
-		s.advance(1.0/60)
-	check(s.events.any(func(e):return e[0]=="glass"),"break")
-	check(s.brains.memory[0].until>s.time,"AI hears glass")
-	p.pos=Vector2(2.8,18.8)
-	s.players[0].pos=p.pos
-	s.advance(0.04)
-	check(s.players[0].hp<100,"light")
-	s.act(0,s.USE)
-	check(s.lamps[5].broken and s.lamps[5].on<=0,"smash")
+	wait_sim(s,120)
+	check(p.glass==0 and s.events.any(func(e):return e[0]=="glass"),"glass shatters")
 	s.start([1,2,3])
+	g=s.players[0]
 	p=s.players[1]
-	p.pos=Vector2(0,15)
-	s.players[0].pos=Vector2(0,14)
-	s.act(0,s.STRIKE)
-	check(p.hp==50,"strike")
-	s.act(0,s.STRIKE)
-	check(p.hp==50,"invulnerability")
-	for j in 150:
-		s.advance(1.0/60)
-	s.act(0,s.STRIKE)
-	check(p.hp==0 and s.result=="","down")
-	s.players[2].pos=Vector2(0,16)
+	g.pos=Vector2(-10,3.8)
+	p.pos=Vector2(-10,6.1)
+	p.move=Vector2.RIGHT
+	wait_sim(s,2)
+	check(not land.clear(g.pos,p.pos,s.opened) and p.echo>0,"audible across wall")
+	var shadow=RoundSim.new(land)
+	shadow.start([1,2,3])
+	shadow.read_wire(s.wire_state())
+	check(shadow.players[1].echo>0 and shadow.players[1].echo_pos==p.echo_pos,"echo sync")
+	p.move=Vector2.ZERO
+	wait_sim(s,8)
+	check(p.echo<=0,"instant stop")
+	p.keys=s.SNEAK
+	p.move=Vector2.RIGHT
+	wait_sim(s,54)
+	check(p.echo<=0,"silent crouch")
+	s.speak(1)
+	check(p.echo>0 and s.earshot(1,0)>0,"voice imprint")
+	wait_sim(s,40)
+	check(p.echo<=0,"voice gone")
+	p.pos=Harbor.EXIT
+	s.speak(1)
+	check(p.echo<=0 and s.earshot(1,0)==0,"distant voice")
+	p.pos=Harbor.DUCTS[0][0]
+	s.use(p,"duct",0)
+	check(p.vent==0,"human enters crawlspace")
+	wait_sim(s,230)
+	check(p.vent==-1 and p.pos.distance_to(Harbor.DUCTS[0][1])<0.35,"human exits")
+	g.pos=Harbor.DUCTS[3][0]
+	s.use(g,"duct",6)
+	check(g.vent==3,"ghost enters overhead")
+	wait_sim(s,170)
+	check(g.vent<0 and g.pos==Harbor.DUCTS[3][1],"ghost exits")
+	s.start([1,2,3])
+	g=s.players[0]
+	p=s.players[1]
+	p.pos=Vector2(1,-8.4)
+	g.pos=Vector2(0,-7.7)
+	p.yaw=-PI/2
+	wait_sim(s,60)
+	check(g.pain==0 and g.hp==100 and s.scores.retreats==0,"flame harmless")
+	s.act(1,s.USE)
+	check(s.lamps[4].on>0 and g.pain>0,"switch interrupts")
+	wait_sim(s,100)
+	check(g.hp==100 and not s.protected_at(g.pos) and g.pos!=Harbor.NEST,"retreat")
+	g.pos=Vector2(0,-12.55)
+	g.yaw=PI
+	g.dash=0
+	s.act(0,s.POUNCE)
+	wait_sim(s,90)
+	check(p.hp==100 and g.pain==0 and not s.protected_at(g.pos) and s.scores.retreats==2,"no leap into light")
+	wait_sim(s,960)
+	check(s.lamps[4].cd>0 and s.lamps[4].on<=0,"blackout")
+	g.pos=Vector2(0,-11.55)
+	p.pos=Vector2(0,-8.35)
+	s.act(0,s.POUNCE)
+	wait_sim(s,50)
+	check(p.hp==50,"pounce connects")
+	wait_sim(s,232)
+	g.pos=Vector2(0,-9.1)
+	s.act(0,s.POUNCE)
+	check(p.hp==0,"down")
+	s.players[2].pos=Vector2(0,-7.5)
 	s.act(2,s.USE)
 	check(p.hp==50 and s.scores.revives==1,"rescue")
-	check(s.earshot(1,2)>0.5,"near speech")
-	s.players[2].pos=Harbor.NEST
-	check(s.earshot(1,2)==0,"distant silence")
-	for k in 3:
-		p.pos=s.items[k*5].pos
-		s.act(1,s.USE)
-		check(p.fuse,"collect")
-		p.pos=Vector2(0,2.1)
-		p.yaw=0
-		s.act(1,s.USE)
-		check(not p.fuse and s.installed==k+1,"delivery")
-	p.pos=Harbor.EXIT
-	s.act(1,s.USE)
-	check(s.result=="escape","gate")
 	s.start([1,2])
 	p=s.players[1]
-	p.pos=Vector2(0,10)
-	p.yaw=0
-	p.energy=25
-	s.act(1,s.DROP)
-	check(not p.torch and not p.lit,"drop torch")
+	for j in 3:
+		p.pos=s.items[j*3].approach
+		p.yaw=Harbor.yaw_to(s.items[j*3].pos-p.pos)
+		s.act(1,s.USE)
+		check(p.fuse,"fuse pickup "+str(j))
+		p.pos=Vector2(0,2.22)
+		p.yaw=0
+		s.act(1,s.USE)
+		check(s.installed==j+1,"installed")
+	p.pos=Harbor.EXIT
 	s.act(1,s.USE)
-	check(p.torch and p.lit and p.energy==25,"recover same flashlight charge")
-	p.pos=Vector2(-2.2,4.5)
-	s.act(1,s.USE)
-	check(p.energy==90,"battery charge")
-	p.pos=Harbor.SWITCHES[2]
-	s.act(1,s.USE)
-	check(s.lamps[2].on==14,"switch on")
-	for j in 850:
-		s.advance(1.0/60)
-	check(s.lamps[2].cd>16 and s.lamps[2].on==0,"lamp expiration")
-	s.act(1,s.USE)
-	check(s.lamps[2].on==0,"lamp cooldown blocks reuse")
-	s.act(1,s.FLASH)
-	check(not p.lit,"isolate street light from torch")
-	s.players[0].pos=Harbor.SWITCHES[2]
-	s.act(0,s.USE)
-	check(s.lamps[2].broken,"lamp broken")
-	for j in 1921:
-		s.advance(1.0/60)
-	check(not s.lamps[2].broken,"repair")
-	s.act(1,s.USE)
-	for j in 244:
-		s.advance(1.0/60)
-	check(s.players[0].stun>0,"burn out")
-	for j in 430:
-		s.advance(1.0/60)
-	check(s.players[0].hp==100 and s.players[0].pos==Harbor.NEST,"ghost returns")
-	var other=RoundSim.new(land)
-	other.start([1,2])
-	other.read_wire(s.wire_state())
-	check(other.players[1].energy==p.energy and other.opened==s.opened and other.items.size()==s.items.size(),"wire round trip")
+	check(s.result=="escape","exit")
+	s.start([1,2])
 	s.time=s.ROUND_TIME-0.05
 	s.advance(0.06)
-	check(s.result=="timeout","clock expires")
+	check(s.result=="timeout","timeout")
 	s.start([1,0])
-	for j in 30*160:
+	for j in 30*240:
 		s.advance(1.0/30)
 		s.events.clear()
 		if s.result!="":
 			break
-	print("solo bot vs idle: ", s.result, " ",s.time," ",s.installed, " pos=",s.players[1].pos)
+	print("solo bot vs idle ",s.result," ",s.time," ",s.installed, " pos=",s.players[1].pos)
 	check(s.result=="escape","bot can complete alone")
 	var max_packet=0
-	for k in 12:
+	for k in 8:
 		s.start([0,0,0] if k%2==0 else [0,0,0,0])
 		s.brains.rng.seed=53+k
-		for j in 30*301:
+		for j in 30*421:
 			s.advance(1.0/30)
-			if j%15==0:
-				max_packet=maxi(max_packet,s.wire_state().size())
 			s.events.clear()
+			if j%20==0:
+				max_packet=maxi(max_packet,s.wire_state().size())
 			if s.result!="":
 				break
-		print("bots seed ",53+k," ",s.result, " ",snappedf(s.time,0.1)," s | ",s.installed, " | ",s.scores)
-		check(s.result!="","match ends")
+		print("seed ",53+k," ",s.result," ",snappedf(s.time,0.1)," s | ",s.installed," | ",s.scores)
+		check(s.result!="","ends")
 	print("SIM_TEST failures=",failures," max wire bytes=",max_packet)
 	quit(1 if failures else 0)

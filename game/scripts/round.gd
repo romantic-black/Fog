@@ -2,132 +2,165 @@ extends RefCounted
 
 const Harbor = preload("res://scripts/harbor.gd")
 const Brains = preload("res://scripts/brains.gd")
-const RUN = 1
-const SNEAK = 2
-const USE = 1
-const FLASH = 2
-const THROW = 3
-const STRIKE = 4
-const DASH = 5
-const KNOCK = 6
-const DROP = 7
-const NEEDED = 3
-const ROUND_TIME = 300.0
-const LAMP_R = 4.55
-const REACH = 2.55
-const SPAWNS = [Vector2(0,17.45),Vector2(-1.8,18.6),Vector2(1.8,18.6),Vector2(-0.95,16.7)]
-const HUNTER = 0
+const RUN=1
+const SNEAK=2
+const LISTEN=4
+const USE=1
+const FLAME=2
+const THROW=3
+const POUNCE=4
+const KNOCK=6
+const DROP=7
+const NEEDED=3
+const ROUND_TIME=420.0
+const LAMP_R=3.95
+const LAMP_TIME=18.0
+const COOLDOWN=36.0
+const REACH=2.28
+const SPAWNS=[Vector2(0,17.45),Vector2(-1.8,18.6),Vector2(1.8,18.6),Vector2(-0.95,16.7)]
 var land
 var brains
-var players: Array = []
-var items: Array = []
-var opened: Array = []
-var locks: Array = []
-var lamps: Array = []
-var shots: Array = []
-var events: Array = []
-var time = 0.0
-var installed = 0
-var result = ""
-var practice = false
-var shot_id = 0
-var scores = {"revives":0, "breaks":0, "throws":0, "banish":0, "hits":0}
-var tick = 0
+var players:Array=[]
+var items:Array=[]
+var opened:Array=[]
+var locks:Array=[]
+var lamps:Array=[]
+var shots:Array=[]
+var events:Array=[]
+var time=0.0
+var installed=0
+var result=""
+var practice=false
+var shot_id=0
+var scores={"revives":0,"ducts":0,"throws":0,"retreats":0,"hits":0}
+var tick=0
 
 func _init(world):
-	land = world
-	brains = Brains.new()
+	land=world
+	brains=Brains.new()
 
 func start(owners:Array, safe:bool=false):
-	practice = safe
+	practice=safe
 	players.clear()
 	shots.clear()
 	events.clear()
 	lamps.clear()
-	installed = 0
-	result = ""
-	tick = 0
-	time = 0
-	shot_id = 0
+	installed=0
+	result=""
+	tick=0
+	time=0
+	shot_id=0
 	for k in scores:
 		scores[k]=0
-	items = land.loot.duplicate(true)
+	items=land.loot.duplicate(true)
 	opened.resize(land.doors.size())
 	opened.fill(false)
 	locks.resize(opened.size())
 	locks.fill(0.0)
 	for j in Harbor.SWITCHES.size():
-		lamps.append({"on":9.0 if j==5 else 0.0,"cd":0.0,"broken":false})
+		lamps.append({"on":14.0 if j==0 else 0.0,"cd":0.0})
 	for i in owners.size():
-		var ghost = i==0
-		var p = {
+		var ghost=i==0
+		var p={
 			"id":i,"owner":owners[i],"pos":Harbor.NEST if ghost else SPAWNS[i-1],
 			"yaw":PI if ghost else 0.0,"pitch":0.0,"move":Vector2.ZERO,"keys":0,
-			"hp":100.0,"inv":0.0,"cd":0.0,"dash":0.0,"burst":0.0,"stun":0.0,
-			"energy":100.0,"lit":not ghost,"torch":not ghost,"fuse":false,"glass":0,
-			"step":0.0,"speed":0.0,"burn":0.0,"talk":0.0,"voice_cd":0.0,
-			"stamina":100.0,"winded":false,
-			"swing":0.0,"knock":0.0,"slow":0.0,"rescues":0,"delivered":0
-		}
+			"hp":100.0,"inv":0.0,"cd":0.0,"dash":0.0,"burst":0.0,"rush":Vector2.ZERO,
+			"mist":60.0,"pain":0.0,"retreat":Vector2.ZERO,"lit":not ghost,"fuse":false,"glass":0,
+			"step":0.0,"speed":0.0,"talk":0.0,"voice_cd":0.0,"breath":1.9+i*0.5,
+			"stamina":100.0,"winded":false,"swing":0.0,"knock":0.0,"slow":0.0,
+			"vent":-1,"end":0,"progress":0.0,"grate_cd":0.0,"clang":0.0,"exit_warn":false,
+			"echo":0.0,"echo_pos":Vector2.ZERO,"echo_yaw":0.0,"echo_action":false,"rescues":0,"delivered":0}
 		players.append(p)
 	brains.reset(players.size())
 
-func set_input(i:int, axis:Vector2, yaw:float, pitch:float, keys:int):
+func set_input(i:int,axis:Vector2,yaw:float,pitch:float,keys:int):
 	if i<0 or i>=players.size() or not axis.is_finite() or not is_finite(yaw) or not is_finite(pitch):
 		return
-	var p = players[i]
+	var p=players[i]
 	p.move=axis.limit_length()
 	p.yaw=wrapf(yaw,-PI,PI)
-	p.pitch=clampf(pitch,-1.31,1.31)
-	p.keys=keys&3
+	p.pitch=clampf(pitch,-1.15,1.15)
+	p.keys=keys&7
 
-func event(kind:String, pos:Vector2, source:int=-1, volume:float=0, note:String=""):
+func sound_gain(listener:int,pt:Vector2,radius:float) -> float:
+	var p=players[listener]
+	var clear_path=land.clear(p.pos,pt,opened)
+	var scale=1.0
+	if listener==0:
+		scale=1.84 if p.keys&LISTEN else 1.4
+	var reach=radius*scale*(1.0 if clear_path else 0.61)
+	return clampf(1.0-p.pos.distance_to(pt)/maxf(0.01,reach),0,1)*(1.0 if clear_path else 0.55)
+
+func event(kind:String,pos:Vector2,source:int=-1,volume:float=0,note:String=""):
 	events.append([kind,pos,source,volume,note])
-	if source != 0 and volume > 0 and players[0].owner==0:
-		brains.hear(self,pos,volume,kind)
+	if source!=0 and volume>0 and not practice:
+		var g=players[0]
+		var gain=sound_gain(0,pos,volume)
+		if gain>0:
+			if source>0 and kind in ["wood","step","hit","click","toss","pickup","knock","rescue"]:
+				_imprint(players[source],kind not in ["wood","step"])
+			g.mist=minf(100,g.mist+gain*9.0)
+			if g.owner==0:
+				brains.hear(self,pos,gain,kind)
+
+func _imprint(p:Dictionary,action:bool):
+	if p.vent<0:
+		p.echo=0.44
+		p.echo_pos=p.pos
+		p.echo_yaw=p.yaw
+		p.echo_action=action
 
 func can_talk(i:int) -> bool:
-	return i>=0 and i<players.size() and players[i].stun<=0 and result.is_empty()
+	return i>=0 and i<players.size() and result.is_empty()
 
 func speak(i:int):
 	if not can_talk(i):
 		return
-	var p = players[i]
+	var p=players[i]
 	p.talk=0.24
-	if p.voice_cd<=0:
-		p.voice_cd=0.4
-		if i!=0 and players[0].owner==0:
-			brains.hear(self,p.pos,12.0,"talk")
+	if i!=0 and p.voice_cd<=0:
+		p.voice_cd=0.23
+		# The PCM itself travels on a separate, range-gated channel.
+		var gain=earshot(i,0)
+		if gain>0:
+			_imprint(p,true)
+			if players[0].owner==0:
+				brains.hear(self,p.pos,gain,"talk")
+			else:
+				events.append(["talk",p.pos,i,10.0,""])
 
-func earshot(sender:int, listener:int) -> float:
+func earshot(sender:int,listener:int) -> float:
 	var a:Vector2=players[sender].pos
 	var b:Vector2=players[listener].pos
-	var clear_path = land.clear(a,b,opened)
-	var dist = (15.0 if listener==0 else 10.0)*(1.0 if clear_path else 0.58)
-	return clampf(1.0-a.distance_to(b)/dist,0,1)*(1.0 if clear_path else 0.55)
+	var clear_path=land.clear(a,b,opened)
+	var radius=(15.0 if listener==0 else 10.0)*(1.0 if clear_path else 0.58)
+	return clampf(1.0-a.distance_to(b)/radius,0,1)*(1.0 if clear_path else 0.55)
 
-# Closest usable object within a directional cone. Doors are targeted through
-# their opening, even after the shutter has rolled up.
 func target(i:int) -> Dictionary:
 	if i<0 or i>=players.size():
 		return {}
-	var p = players[i]
-	if p.hp<=0 or p.stun>0:
+	var p=players[i]
+	if p.hp<=0 or p.vent>=0 or p.pain>0 or p.burst>0:
 		return {}
-	var best = {"score":99.0}
+	var best={"score":99.0}
 	if i!=0:
 		for q in players:
 			if q.id!=0 and q.hp<=0:
-				_offer(best,p,"rescue",q.id,q.pos,-1,1.0)
+				_offer(best,p,"rescue",q.id,q.pos,-1,1.3)
 		if installed<NEEDED:
 			_offer(best,p,"panel",0,Harbor.PANEL)
 		_offer(best,p,"exit",0,Harbor.EXIT)
 		for j in items.size():
-			var item = items[j]
-			if item.live and item.pos.distance_squared_to(p.pos)<REACH*REACH:
+			var item=items[j]
+			if item.live:
 				_offer(best,p,item.kind,j,item.pos)
-	for j in Harbor.SWITCHES.size():
-		_offer(best,p,"lamp",j,Harbor.SWITCHES[j])
+		for j in Harbor.SWITCHES.size():
+			_offer(best,p,"lamp",j,Harbor.SWITCHES[j])
+	for j in Harbor.DUCTS.size():
+		var d=Harbor.DUCTS[j]
+		if (i==0)==d[2]:
+			for side in 2:
+				_offer(best,p,"duct",j*2+side,d[side],-1,0.1)
 	for j in land.doors.size():
 		var d=land.doors[j]
 		var pt:Vector2=d.pos
@@ -141,140 +174,130 @@ func target(i:int) -> Dictionary:
 func _offer(best:Dictionary,p:Dictionary,kind:String,j:int,pos:Vector2,ignore:int=-1,bonus:float=0):
 	var d:Vector2=pos-p.pos
 	var dist=d.length()
-	if dist>REACH:
+	if dist>REACH or (kind=="duct" and dist>1.7):
 		return
 	var facing=d.normalized().dot(Harbor.forward(p.yaw))
-	if facing<0.49 and dist>0.92:
+	if facing<0.55 and dist>0.83:
 		return
-	var score=dist+1.55*(1.0-facing)-bonus
+	var score=dist+1.4*(1.0-facing)-bonus
 	if score<best.score and land.clear(p.pos,pos,opened,ignore):
 		best.merge({"score":score,"kind":kind,"index":j,"pos":pos},true)
 
-func act(i:int, action:int):
+func act(i:int,action:int):
 	if i<0 or i>=players.size() or result!="" or (practice and i==0):
 		return
 	var p=players[i]
-	if p.hp<=0 or p.stun>0:
+	if p.hp<=0 or p.pain>0 or p.vent>=0 or p.burst>0:
 		return
 	match action:
 		USE:
 			var obj=target(i)
 			if not obj.is_empty():
 				use(p,obj.kind,obj.index)
-		FLASH:
-			if i>0 and p.torch and p.energy>0 and p.slow<=0:
+		FLAME:
+			if i>0 and p.slow<=0:
 				p.lit=not p.lit
-				p.slow=0.25
-				event("click",p.pos,i,6)
+				p.slow=0.36
+				event("click",p.pos,i,5.0)
 		THROW:
 			if i>0 and p.glass>0 and p.cd<=0:
 				p.glass-=1
-				p.cd=0.6
-				p.swing=0.4
+				p.cd=0.75
+				p.swing=0.48
 				shot_id+=1
-				var angle=clampf(p.pitch+0.22,-0.85,1.25)
-				var v=Harbor.forward(p.yaw)*13.0*cos(angle)
-				shots.append({"id":shot_id, "pos":p.pos, "height":1.43, "v":v, "vy":13.0*sin(angle),"owner":i})
-				event("toss",p.pos,i,3)
+				var a=clampf(p.pitch+0.24,-0.85,1.12)
+				shots.append({"id":shot_id,"pos":p.pos,"height":1.36,"v":Harbor.forward(p.yaw)*11*cos(a),"vy":11*sin(a),"owner":i})
+				event("toss",p.pos,i,2.5)
 				scores.throws+=1
-		STRIKE:
-			if i==0 and p.cd<=0:
-				_strike(p)
-		DASH:
+		POUNCE:
 			if i==0 and p.dash<=0:
-				p.dash=6.0
-				p.burst=0.34
-				event("shriek",p.pos,0,16)
+				var charged=p.mist>=50
+				p.dash=3.65
+				p.burst=0.49 if charged else 0.28
+				p.rush=Harbor.forward(p.yaw)*(12.0 if charged else 9.0)
+				p.mist=maxf(0,p.mist-46.0)
+				p.swing=0.54
+				event("shriek",p.pos,0,17)
+				_contact(p)
 		KNOCK:
 			if p.knock<=0:
-				event("knock",p.pos,i,22)
-				p.knock=2.5
+				event("knock",p.pos,i,19)
+				p.knock=2.6
 		DROP:
-			if i==0 or p.slow>0:
-				return
-			if p.fuse:
-				_drop(p,"fuse")
-			elif p.torch:
-				_drop(p,"torch")
-			p.slow=0.32
+			if i>0 and p.fuse and p.slow<=0:
+				_drop(p)
+				p.slow=0.35
 
-func _drop(p:Dictionary, kind:String):
-	var point=land.slide(p.pos,Harbor.forward(p.yaw)*1.15,opened)
-	var obj={"kind":kind,"pos":point,"live":true,"charge":p.energy}
-	if kind=="fuse":
-		p.fuse=false
-	else:
-		p.torch=false
-		p.lit=false
+func _drop(p:Dictionary):
+	var point=land.slide(p.pos,Harbor.forward(p.yaw)*0.92,opened)
+	p.fuse=false
+	var obj={"kind":"fuse","pos":point,"mesh":point,"approach":point,"h":0.0,"live":true,"charge":-1.0}
 	for j in items.size():
-		if items[j].kind==kind and not items[j].live:
+		if items[j].kind=="fuse" and not items[j].live:
 			items[j]=obj
-			event("pickup",point,p.id,6)
+			event("pickup",point,p.id,7)
 			return
-	items.append(obj)
-	event("pickup",point,p.id,6)
 
 func use(p:Dictionary,kind:String,j:int):
 	var i:int=p.id
-	if p.hp<=0 or p.stun>0 or result!="":
+	if p.hp<=0 or p.vent>=0 or p.pain>0 or p.burst>0 or result!="":
 		return
 	var point:Vector2
 	match kind:
 		"door":
-			var d=land.doors[j]
-			if locks[j]>0 or d.pos.distance_to(p.pos)>3.8 or not land.clear(p.pos,d.pos,opened,j):
+			var door=land.doors[j]
+			if locks[j]>0 or door.pos.distance_to(p.pos)>3.45 or not land.clear(p.pos,door.pos,opened,j):
 				return
 			if opened[j]:
 				for q in players:
-					if d.box.grow(Harbor.RADIUS+0.06).has_point(q.pos):
+					if q.vent<0 and door.box.grow(Harbor.RADIUS+0.06).has_point(q.pos):
 						event("note",p.pos,i,0,"blocked")
 						return
-				for obj in items:
-					if obj.live and d.box.grow(0.35).has_point(obj.pos):
+				for item in items:
+					if item.live and door.box.grow(0.35).has_point(item.pos):
 						event("note",p.pos,i,0,"blocked")
 						return
 			opened[j]=not opened[j]
-			locks[j]=0.55
-			event("door",d.pos,i,20)
+			locks[j]=0.7
+			event("door",door.pos,i,18)
 			return
-		"lamp":
-			point=Harbor.SWITCHES[j]
-		"panel":
-			point=Harbor.PANEL
-		"exit":
-			point=Harbor.EXIT
-		"rescue":
-			point=players[j].pos
-		_:
-			point=items[j].pos
-	if point.distance_to(p.pos)>REACH or not land.clear(p.pos,point,opened):
-		return
-	if kind=="lamp":
-		var l=lamps[j]
-		if i==0:
-			if not l.broken and p.cd<=0:
-				l.on=0.0
-				l.cd=32.0
-				l.broken=true
-				p.cd=1.15
-				p.swing=0.46
-				event("smash",point,i,23)
-				scores.breaks+=1
-		elif l.cd<=0:
-			l.on=0.0 if l.on>0 else 14.0
-			if l.on<=0:
-				l.cd=17.0
-			event("switch",point,i,16)
-		return
-	if i==0:
+		"duct":
+			var n=j>>1
+			var side=j&1
+			var duct=Harbor.DUCTS[n]
+			if (i==0)!=duct[2] or p.grate_cd>0 or p.pos.distance_to(duct[side])>1.7 or not land.clear(p.pos,duct[side],opened):
+				return
+			p.vent=n
+			p.echo=0
+			p.end=side
+			p.progress=0.0
+			p.clang=1.0
+			p.exit_warn=false
+			p.pos=duct[side]
+			p.speed=0.0
+			event("grate",p.pos,i,14)
+			scores.ducts+=1
+			return
+		"lamp":point=Harbor.SWITCHES[j]
+		"panel":point=Harbor.PANEL
+		"exit":point=Harbor.EXIT
+		"rescue":point=players[j].pos
+		_:point=items[j].pos
+	if i==0 or point.distance_to(p.pos)>REACH or not land.clear(p.pos,point,opened):
 		return
 	match kind:
+		"lamp":
+			var l=lamps[j]
+			if l.cd<=0 and l.on<=0:
+				l.on=LAMP_TIME
+				event("switch",point,i,19)
+				_repel()
 		"panel":
 			if p.fuse and installed<NEEDED:
 				p.fuse=false
 				installed+=1
 				p.delivered+=1
-				event("relay",point,i,27,"gate" if installed==NEEDED else "power")
+				event("relay",point,i,26,"gate" if installed==NEEDED else "power")
 		"exit":
 			if installed>=NEEDED:
 				finish("escape")
@@ -282,8 +305,8 @@ func use(p:Dictionary,kind:String,j:int):
 			var q=players[j]
 			if q.hp<=0 and j!=0:
 				q.hp=50.0
-				q.inv=4
-				q.lit=q.torch and q.energy>0
+				q.inv=5.0
+				q.lit=true
 				p.rescues+=1
 				scores.revives+=1
 				event("rescue",point,i,12,"saved")
@@ -291,87 +314,102 @@ func use(p:Dictionary,kind:String,j:int):
 			var obj=items[j]
 			if not obj.live or obj.kind!=kind:
 				return
-			match kind:
-				"fuse":
-					if p.fuse or installed>=NEEDED:
-						return
-					p.fuse=true
-				"glass":
-					if p.glass>=3:
-						return
-					p.glass+=1
-				"cell":
-					if not p.torch or p.energy>=98:
-						return
-					p.energy=minf(100,p.energy+65)
-				"torch":
-					if p.torch:
-						return
-					p.torch=true
-					p.energy=obj.charge
-					p.lit=p.energy>0
-				_:
-					return
+			if kind=="fuse" and not p.fuse and installed<NEEDED:
+				p.fuse=true
+			elif kind=="glass" and p.glass<2:
+				p.glass+=1
+			else:
+				return
 			obj.live=false
-			event("pickup",point,i,8,kind)
+			event("pickup",point,i,6,kind)
 
-func _strike(p:Dictionary):
-	p.cd=1.85 if p.owner==0 else 1.16
-	p.swing=0.46
-	var victim=null
-	var best=2.4
-	var dir=Harbor.forward(p.yaw)
+func _transit(p:Dictionary,dt:float):
+	var d=Harbor.DUCTS[p.vent]
+	var a:Vector2=d[p.end]
+	var b:Vector2=d[1-p.end]
+	# Auto-crawl keeps an idle or disconnected player from hiding indefinitely.
+	var rate=1.0 if p.owner==0 else clampf(1.0-p.move.y*0.35,0.65,1.35)
+	p.progress=minf(1,p.progress+dt*rate/d[3])
+	p.pos=a.lerp(b,p.progress)
+	p.clang-=dt
+	if p.clang<=0:
+		p.clang=0.93
+		event("drag",p.pos,p.id,10*rate)
+	if p.progress>0.74 and not p.exit_warn:
+		p.exit_warn=true
+		event("grate",b,p.id,16)
+	if p.progress>=1.0:
+		p.pos=b
+		p.vent=-1
+		p.grate_cd=6.5
+		p.dash=maxf(0.42,p.dash)
+		p.progress=0
+		p.move=Vector2.ZERO
+		brains.memory[p.id].route_cd=0.0
+		if p.id==0:
+			_repel()
+
+func protected_at(point:Vector2) -> bool:
+	return not land.safe_dark(point,lamps,opened,LAMP_R)
+
+func _contact(g:Dictionary):
+	if g.burst<=0 or g.pain>0 or protected_at(g.pos):
+		return
+	# Contact still requires a clear path when a sound imprint is visible through a wall.
 	for q in players:
-		if q.id==0 or q.hp<=0 or q.inv>0:
+		if q.id==0 or q.hp<=0 or q.inv>0 or q.vent>=0:
 			continue
-		var d:Vector2=q.pos-p.pos
-		if d.length()<best and (d.length()<0.7 or d.normalized().dot(dir)>0.45) and land.clear(p.pos,q.pos,opened):
-			victim=q
-			best=d.length()
-	if victim==null:
-		event("miss",p.pos,0,10)
+		var offset:Vector2=q.pos-g.pos
+		if offset.length()>1.07 or (offset.length()>0.42 and offset.normalized().dot(g.rush.normalized())<0.18):
+			continue
+		if not land.clear(g.pos,q.pos,opened) or protected_at(q.pos):
+			continue
+		q.hp-=50
+		q.inv=4.1
+		g.burst=0
+		g.slow=1.32
+		g.speed=0
+		scores.hits+=1
+		if q.hp<=0:
+			q.lit=false
+			q.speed=0
+			if q.fuse:
+				_drop(q)
+		event("hit",q.pos,q.id,14,"down" if q.hp<=0 else "")
 		return
-	victim.hp-=50
-	victim.inv=2.25
-	scores.hits+=1
-	if victim.hp<=0:
-		victim.lit=false
-		victim.speed=0.0
-		if victim.fuse:
-			_drop(victim,"fuse")
-	event("hit",victim.pos,victim.id,16,"down" if victim.hp<=0 else "")
 
-func _light(dt:float):
+# Light interrupts a leap and forces a short retreat. No light source deals damage.
+func _repel():
 	var g=players[0]
-	if g.stun>0 or practice:
+	if practice or g.vent>=0 or g.pain>0:
 		return
-	var dmg=0.0
 	for j in lamps.size():
-		var pt:Vector2=Harbor.SWITCHES[j]
-		if lamps[j].on>0 and pt.distance_to(g.pos)<LAMP_R and land.clear(g.pos,pt,opened):
-			dmg+=26
-	for p in players:
-		if p.id==0 or p.hp<=0 or not p.lit:
+		var center:Vector2=Harbor.LIGHTS[j]
+		if lamps[j].on<=0 or center.distance_to(g.pos)>=LAMP_R or not land.clear(center,g.pos,opened):
 			continue
-		var d:Vector2=g.pos-p.pos
-		if d.length()>9 or not land.clear(p.pos,g.pos,opened):
-			continue
-		var facing=d.normalized().dot(Harbor.forward(p.yaw))*cos(p.pitch)
-		if d.length()<1.2 or facing>0.91:
-			dmg+=10.0
-	if dmg>0:
-		if g.burn<=0:
-			event("shriek",g.pos,0,25)
-		g.burn=0.6
-		g.hp=maxf(0,g.hp-dmg*dt)
-		if g.hp<=0:
-			g.stun=7.0
-			g.burst=0.0
-			g.speed=0.0
-			scores.banish+=1
-			event("smash",g.pos,0,26,"banish")
-	else:
-		g.hp=minf(100,g.hp+1.5*dt)
+		var away:Vector2=(g.pos-center).normalized()
+		if away==Vector2.ZERO:
+			away=-Harbor.forward(g.yaw)
+		g.retreat=Harbor.NEST
+		for step in [0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7,8]:
+			var next:Vector2=g.pos
+			var v=away.rotated(step*PI/8.0)
+			for k in 46:
+				next=land.slide(next,v*0.21,opened)
+				if not protected_at(next) and next.distance_to(center)>LAMP_R+0.46:
+					g.retreat=next
+					break
+			if g.retreat!=Harbor.NEST:
+				break
+		g.pain=1.36
+		g.burst=0
+		g.mist=0
+		g.dash=maxf(g.dash,2.4)
+		g.slow=0
+		scores.retreats+=1
+		event("shriek",g.pos,0,24,"recoil")
+		brains.repel(self,center)
+		return
 
 func _bottles(dt:float):
 	for k in range(shots.size()-1,-1,-1):
@@ -379,55 +417,70 @@ func _bottles(dt:float):
 		var next:Vector2=b.pos+b.v*dt
 		b.vy-=15.5*dt
 		b.height+=b.vy*dt
-		var ceiling=Harbor.inside(next) and b.height>3.65
-		if b.height<=0 or ceiling or not land.clear(b.pos,next,opened):
-			event("glass",b.pos,b.owner,32)
+		if b.height<=0 or b.height>3.5 or not land.throw_clear(b.pos,next,b.height,opened):
+			event("glass",b.pos,b.owner,31)
 			shots.remove_at(k)
 		else:
 			b.pos=next
 
 func velocity(p:Dictionary) -> Vector2:
-	if p.stun>0 or p.hp<=0:
+	if p.hp<=0 or p.vent>=0:
 		return Vector2.ZERO
-	var speed=3.2
+	var speed=1.95
 	if p.id==0:
+		if p.pain>0:
+			return (p.retreat-p.pos).limit_length()*7
 		if p.burst>0:
-			return Harbor.forward(p.yaw)*12.5
-		speed=4.45 if p.burn<=0 else 3.25
-		if p.owner==0:
-			speed*=0.96
+			return p.rush
+		speed=0.74 if p.keys&LISTEN else (2.43 if p.mist>45 else 1.9)
+		if p.slow>0:
+			speed=0.55
 	elif p.keys&SNEAK:
-		speed=1.65
+		speed=0.9
 	elif p.keys&RUN and not p.winded:
-		speed=5.25
+		speed=3.55
 	return p.move.rotated(-p.yaw)*speed
 
 func _walk(p:Dictionary,dt:float):
-	var v=velocity(p)
 	var old:Vector2=p.pos
-	p.pos=land.slide(old,v*dt,opened)
+	p.pos=land.slide(old,velocity(p)*dt,opened)
 	var travel=old.distance_to(p.pos)
 	p.speed=travel/dt
-	if p.id>0:
-		if p.speed>4.0:
-			p.stamina=maxf(0,p.stamina-20*dt)
-			if p.stamina<=0:
-				p.winded=true
-		else:
-			p.stamina=minf(100,p.stamina+13*dt)
-			if p.stamina>=40:
-				p.winded=false
-	if p.id>0 and p.lit:
-		p.energy=maxf(0,p.energy-1.15*dt)
-		if p.energy<=0:
-			p.lit=false
-			event("click",p.pos,p.id,4,"flat")
-	if travel>0.001:
+	if p.id==0:
+		_repel()
+		if p.pain>0:
+			return
+		p.mist=minf(100,p.mist+dt*5)
+		if p.burst>0:
+			_contact(p)
+			p.burst=maxf(0,p.burst-dt)
+			if travel<dt*1.4 or p.burst<=0:
+				p.burst=0
+				p.slow=maxf(p.slow,0.7)
+		if p.speed>0.1:
+			p.step-=travel
+			if p.step<=0:
+				p.step=2.25
+				event("drag",p.pos,0,5.6 if not p.keys&LISTEN else 2.3)
+		return
+	if p.speed>2.5:
+		p.stamina=maxf(0,p.stamina-30*dt)
+		if p.stamina<=0:
+			p.winded=true
+	else:
+		p.stamina=minf(100,p.stamina+11*dt)
+		if p.stamina>=45:
+			p.winded=false
+	if not p.echo_action and (travel<=0.001 or p.keys&SNEAK):
+		p.echo=minf(0.08,p.echo)
+	if travel>0.001 and not p.keys&SNEAK:
 		p.step-=travel
 		if p.step<=0:
-			p.step=1.7 if p.id==0 else 1.48
-			var radius=13.0 if p.id==0 else (4.1 if p.keys&SNEAK else (21.0 if p.speed>4 else 11.0))
-			event("drag" if p.id==0 else ("wood" if Harbor.inside(p.pos) else "step"),p.pos,p.id,radius)
+			p.step=1.18 if p.speed>2.5 else 0.97
+			var radius=20.0 if p.speed>2.5 else 9.6
+			event("wood" if Harbor.inside(p.pos) else "step",p.pos,p.id,radius)
+	else:
+		p.step=0.0
 
 func advance(dt:float):
 	if result!="":
@@ -436,37 +489,40 @@ func advance(dt:float):
 	time+=dt
 	for j in locks.size():
 		locks[j]=maxf(0,locks[j]-dt)
-	for l in lamps:
+	for j in lamps.size():
+		var l=lamps[j]
 		if l.on>0:
 			l.on=maxf(0,l.on-dt)
 			if l.on<=0:
-				l.cd=17.0
-		elif l.cd>0:
+				l.cd=COOLDOWN
+				event("switch",Harbor.LIGHTS[j],-1,12)
+		else:
 			l.cd=maxf(0,l.cd-dt)
-			if l.cd<=0:
-				l.broken=false
 	for p in players:
 		if p.id==0 and practice:
 			continue
-		for k in ["cd","dash","burst","burn","slow","inv","talk","voice_cd","knock","swing"]:
+		for k in ["cd","dash","slow","inv","talk","voice_cd","knock","swing","grate_cd","echo"]:
 			if p[k]>0:
 				p[k]=maxf(0,p[k]-dt)
-		if p.stun>0:
-			p.stun=maxf(0,p.stun-dt)
-			if p.stun<=0:
+		if p.vent>=0:
+			_transit(p,dt)
+			continue
+		if p.pain>0:
+			p.pain=maxf(0,p.pain-dt)
+			p.pos=land.slide(p.pos,(p.retreat-p.pos).limit_length(dt*7),opened)
+			if p.pain<=0 and protected_at(p.pos):
+				# If a shutter closed across the retreat path, dissolve back to the north intake.
 				p.pos=Harbor.NEST
-				p.hp=100.0
-				event("shriek",p.pos,p.id,20,"return")
 			continue
 		if p.hp<=0:
 			continue
 		if p.owner==0:
 			brains.control(self,p,dt)
-		_walk(p,dt)
+		if p.vent<0:
+			_walk(p,dt)
 	_bottles(dt)
-	_light(dt)
 	if not practice:
-		if not players.any(func(p):return p.id>0 and p.hp>0):
+		if not players.any(func(q):return q.id>0 and q.hp>0):
 			finish("caught")
 		elif time>=ROUND_TIME:
 			finish("timeout")

@@ -1,11 +1,11 @@
 config_version=5
 
 [application]
-config/name="雾港夜班 · FOGWATCH"
-config/version="0.1.0"
+config/name="雾港夜班 · 负二层"
+config/version="0.2.0"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Fogwatch"
+config/custom_user_dir_name="FogwatchB2"
 run/main_scene="res://main.tscn"
 boot_splash/bg_color=Color(0.009, 0.029, 0.04, 1)
 boot_splash/show_image=false

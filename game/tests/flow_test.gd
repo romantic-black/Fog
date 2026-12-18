@@ -34,7 +34,7 @@ func shot(id:String):
 
 func _run():
 	graphics=DisplayServer.get_name()!="headless"
-	capture_path=ProjectSettings.globalize_path("res://../tmp/")
+	capture_path=ProjectSettings.globalize_path("res://../tmp/inside-")
 	app=Game.new()
 	app.automated=true
 	root.add_child(app)
@@ -52,7 +52,7 @@ func _run():
 	_key(KEY_Q)
 	_check(s.shots.size()==1,"throw")
 	_key(KEY_F)
-	_check(not p.lit,"torch")
+	_check(not p.lit,"lighter")
 	var walk=InputEventKey.new()
 	walk.keycode=KEY_W
 	walk.physical_keycode=KEY_W
@@ -63,7 +63,7 @@ func _run():
 		await physics_frame
 	walk.pressed=false
 	Input.parse_input_event(walk)
-	_check(p.pos.y<prev.y-0.45,"W moves forward")
+	_check(p.pos.y<prev.y-0.33,"W moves forward")
 	_key(KEY_ESCAPE)
 	var t=s.time
 	await shot("pause")
@@ -97,7 +97,7 @@ func _run():
 	app.world.local_pos=p.pos
 	app.world.face_yaw=2.87
 	await shot("market")
-	p.pos=Vector2(-11.8,14)
+	p.pos=Vector2(-12,15.95)
 	app.world.local_pos=p.pos
 	app.world.face_pitch=-0.39
 	app.world.face_yaw=PI
@@ -106,7 +106,8 @@ func _run():
 	_check(p.fuse,"fuse")
 	for j in 3:
 		if j>0:
-			p.pos=s.items[(j-1)*5].pos
+			p.pos=s.items[(j-1)*3].approach
+			app.world.face_yaw=0
 			_key(KEY_E)
 		p.pos=Vector2(0,3.13)
 		app.world.face_yaw=0
@@ -125,10 +126,29 @@ func _run():
 	_check(s.practice and s.installed==0 and s.result=="","replay")
 	app.choose("home")
 	app.choose("ghost")
-	s.players[1].pos=Vector2(0.45,-12)
+	s.players[0].pos=Vector2(0,-13.45)
+	s.players[1].pos=Vector2(0.85,-9.6)
 	s.players[1].yaw=0
+	s.players[1].owner=21
+	s.players[1].move=Vector2.RIGHT
+	app.world.local_pos=s.players[0].pos
+	app.world.face_yaw=PI
+	app.ui.expires=0
+	await physics_frame
+	await physics_frame
 	await shot("hunt")
 	_check(app.session.slot==0,"ghost")
+	_check(not app.world.real.visible and app.world.acoustic.visible,"separate vision")
+	_check(not app.world.actors[1].base.visible and app.world.imprints[1].base.visible,"echo only")
+	s.players[1].move=Vector2.ZERO
+	for i in 12:
+		await physics_frame
+	await shot("quiet")
+	_check(not app.world.imprints[1].base.visible,"silent player vanishes")
+	s.players[0].pos=s.land.DUCTS[3][0]
+	_key(KEY_E)
+	await shot("ceiling")
+	_check(s.players[0].vent==3 and app.world.pipe.visible,"overhead shortcut")
 	app.choose("home")
 	app.choose("lan")
 	await shot("lan")

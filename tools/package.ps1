@@ -4,8 +4,8 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$dest = Join-Path $root "dist\Fogwatch-Win64"
-$pack = Join-Path $dest "Fogwatch.pck"
+$dest = Join-Path $root "dist\Fogwatch-B2-Win64"
+$pack = Join-Path $dest "FogwatchB2.pck"
 $log = Join-Path $root "tmp\export.log"
 if (-not (Test-Path -LiteralPath $Template -PathType Leaf)) {
     throw "Supply the Godot 4.7 stable Windows x64 export template with -Template."
@@ -15,9 +15,9 @@ New-Item -ItemType Directory -Force -Path "$dest\Licenses","$root\tmp" | Out-Nul
 if ($LASTEXITCODE -ne 0 -or (Select-String -LiteralPath $log -Pattern 'ERROR:' -Quiet)) {
     throw "Export failed. Check tmp/export.log."
 }
-Copy-Item -LiteralPath $Template -Destination "$dest\Fogwatch.exe" -Force
+Copy-Item -LiteralPath $Template -Destination "$dest\FogwatchB2.exe" -Force
 Copy-Item -LiteralPath "$root\docs\PLAY.txt" -Destination $dest -Force
 Copy-Item -LiteralPath "$root\licenses\GODOT-LICENSE.txt","$root\licenses\GODOT-COPYRIGHT.txt" -Destination "$dest\Licenses" -Force
-$files = @("$dest\Fogwatch.exe","$dest\Fogwatch.pck","$dest\PLAY.txt","$dest\Licenses")
-Compress-Archive -LiteralPath $files -DestinationPath "$root\dist\Fogwatch-0.1.0-Win64.zip" -Force -CompressionLevel Optimal
-Get-FileHash -Algorithm SHA256 -LiteralPath "$root\dist\Fogwatch-0.1.0-Win64.zip"
+$files = @("$dest\FogwatchB2.exe","$dest\FogwatchB2.pck","$dest\PLAY.txt","$dest\Licenses")
+Compress-Archive -LiteralPath $files -DestinationPath "$root\dist\Fogwatch-0.2.0-Win64.zip" -Force -CompressionLevel Optimal
+Get-FileHash -Algorithm SHA256 -LiteralPath "$root\dist\Fogwatch-0.2.0-Win64.zip"
