@@ -2,7 +2,16 @@
 
 Godot 4.7 非对称恐怖试玩版 0.2.0。巡夜人沿着废弃候船区的墙摸索，身边只有一簇火苗。听潮客记得这里的形状，却只能在有人发出声音的那一瞬看见他。
 
-[14 秒实机演示](dist/Fogwatch-B2.mp4) · [Windows 试玩包](dist/Fogwatch-0.2.0-Win64.zip) · [直接启动](dist/Fogwatch-B2-Win64/FogwatchB2.exe) · [试玩说明](docs/PLAY.txt) · [实测记录](docs/verification.md)
+[试玩说明](docs/PLAY.txt) · [实测记录](docs/verification.md) · [协作开发](#协作开发)
+
+首次运行时，先用有仓库访问权限的 GitHub 账号克隆工程。
+
+```sh
+git clone https://github.com/romantic-black/Fog.git
+cd Fog
+```
+
+打开 Godot 4.7 stable，导入 [game/project.godot](game/project.godot)，按 F5 启动。场景在运行时生成。
 
 ![巡夜人从南闸出发，右手边有一只空瓶](docs/screens/play.png)
 
@@ -22,14 +31,26 @@ Godot 4.7 非对称恐怖试玩版 0.2.0。巡夜人沿着废弃候船区的墙�
 
 ## 版本和联机
 
-| 版本 | Git | 本机试玩 |
+| 版本 | Git 标签 | 提交 |
 |---|---|---|
-| 原室外渡口 0.1.0 | main、v0.1.0，提交 8ba9569 | [室外版](dist/Fogwatch-Win64/Fogwatch.exe) |
-| 负二层 0.2.0 | indoor-night、v0.2.0 | [室内版](dist/Fogwatch-B2-Win64/FogwatchB2.exe) |
+| 原室外渡口 0.1.0 | `v0.1.0` | `8ba9569` |
+| 负二层 0.2.0 | `v0.2.0` | `581d8bc` |
 
-独立包保存在本机 dist，Git 只提交源码、测试和说明。两版端口、资源包、存档目录均分开。未配置远程仓库。
+独立包和演示视频留在本机 `dist` 目录。两版端口、资源包、存档目录均分开。
 
 室内版使用 UDP 24718。同版本、同一可信局域网内开房，客机填房主的 IPv4 地址。按 V 通话，普通听距约 10 米，听潮客约 15 米，隔墙会缩短。用耳机更容易定位。没有公共匹配、语音加密、房主迁移或中途加入。客机离线由 AI 接管。单人按 Esc 暂停，联机菜单不会冻结其他人。
+
+## 协作开发
+
+`main` 放可试玩的稳定版，`dev` 汇总双方的改动。开始一项工作时，先更新 `dev`，再各自新建分支。下面以调整回声为例，分支名可按任务替换。
+
+```sh
+git switch dev
+git pull --ff-only
+git switch -c feature/echo
+```
+
+完成修改并在 Godot 里跑过后，提交相关文件及配套的 `.uid`，用 `git push -u origin HEAD` 推送当前分支。在 GitHub 上创建合并请求时选 **dev** 作为目标分支，写清如何试玩。两人联机验证通过后再从 `dev` 合入 `main`。同时调整场景或输入设置前，先商量好由谁编辑对应文件。
 
 ## 工程
 
